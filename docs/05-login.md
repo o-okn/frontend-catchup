@@ -51,11 +51,13 @@ SSR のフレームワークは、HTML を返す**前に**サーバーでセッ�
 サーバールート（Nitro）の側は、受け取った `Cookie` ヘッダーを API に渡す（[server/utils/api.ts](../apps/nuxt/server/utils/api.ts)。`server/utils/` の関数はサーバールートに自動で import される）。
 
 ```ts
+// apps/nuxt/server/utils/api.ts（#9 で、サーバールートが共通で使う関数にまとめた）
+export const apiClient = (event: H3Event) =>
+  createClient(apiUrlOf(event), { headers: { cookie: requestCookie(event) } }) // getRequestHeader(event, 'cookie')
+
 // apps/nuxt/server/api/projects.get.ts
 export default defineEventHandler(async (event) => {
-  const client = createClient(apiUrlOf(event), {
-    headers: { cookie: requestCookie(event) }, // getRequestHeader(event, 'cookie')
-  })
+  const res = await apiClient(event).api.projects.$get()
   // ...
 })
 ```
@@ -75,7 +77,7 @@ export const fetchCurrentUser = async () => {
 }
 ```
 
-`useState` は、サーバーで入れた値を payload に入れてブラウザに渡す、Nuxt の SSR 向けの状態。ヘッダーの「ログイン中: …」は [app.vue](../apps/nuxt/app/app.vue) がこれを読んで出す。
+`useState` は、サーバーで入れた値を payload に入れてブラウザに渡す、Nuxt の SSR 向けの状態。ヘッダーの「ログイン中: …」は [layouts/default.vue](../apps/nuxt/app/layouts/default.vue)（#9 で `app.vue` からレイアウトに移した）がこれを読んで出す。
 
 ### ページの守り方: 名前付きのルートミドルウェア
 
@@ -114,7 +116,7 @@ copySetCookie(event, res) // getSetCookie() を 1 つずつ appendResponseHeader
 
 - `Set-Cookie` の書き写しは h3 の `appendResponseHeader`。生の `Set-Cookie` をそのまま足せる
 - フォームは JS が動いてから送られる（JS なしの POST にはならない）。Nuxt には「ページにフォームの送信先を書く」仕組み（React Router の `action` や SvelteKit の form actions）がなく、送信先はサーバールートになる
-- ログアウトは [app.vue](../apps/nuxt/app/app.vue) のボタンで `POST /api/logout` を呼び、`useCurrentUser()` を `null` にしてから `/login` へ
+- ログアウトは [layouts/default.vue](../apps/nuxt/app/layouts/default.vue) のボタンで `POST /api/logout` を呼び、`useCurrentUser()` を `null` にしてから `/login` へ
 
 ## SolidStart
 
@@ -147,12 +149,12 @@ export const getUser = query(async (path: string) => {
 ```
 
 ```tsx
-// apps/solid/src/routes/index.tsx
+// apps/solid/src/routes/(authed).tsx（#9 で、一覧のページからログイン後の枠のレイアウトに移した）
 export const route = {
-  preload: ({ location }) => { void getUser(here(location)); void getProjects(here(location)); }
+  preload: ({ location }) => { void getUser(here(location)); }
 } satisfies RouteDefinition;
 
-export default function Home() {
+export default function AuthedLayout(props: RouteSectionProps) {
   const location = useLocation();
   const user = createAsync(() => getUser(here(location)), { deferStream: true });
   // ...
@@ -162,7 +164,7 @@ export default function Home() {
 - `query` で包んだ関数が `redirect`（`Location` 付きの `Response`）を投げると、Solid Router がその遷移をする。SSR なら 302、画面の中の遷移ならブラウザで遷移する
 - `deferStream: true` は「この値が決まるまで HTML を流し始めない」。流し始めた後では 302 を返せないので、ログインの確かめに付けた
 - 戻り先（今のパス）は引数で渡す。`"use server"` の関数がブラウザから RPC で呼ばれたとき、`getRequestEvent()` の URL はサーバー関数の URL（`/_server`）で、ページの URL ではないため
-- 一覧を取る `getProjects` も、API が 401 を返したら同じく `redirect` を投げる（守りの本体は API の 401）
+- データを取る `query`（[src/lib/projects.ts](../apps/solid/src/lib/projects.ts)）は、API が 401 を返したら例外を投げるだけにした（#9）。戻り先を知っているのは `getUser` で、同じ遷移の中で並んで動くので、未ログインならそちらが `redirect` を投げる（守りの本体は API の 401）
 
 ### ログイン・ログアウト: `action` と `<form action={...}>`
 
@@ -202,7 +204,14 @@ SolidStart は、action が `redirect` を返すと、**飛び先のページの
 ```ts
 // apps/svelte/src/hooks.server.ts
 export const handle: Handle = async ({ event, resolve }) => {
-  event.locals.user = await fetchUser(API_URL, event.request); // Cookie を転送して get-session
+  try {
+    event.locals.user = await fetchUser(API_URL, event.request); // Cookie を転送して get-session
+    event.locals.sessionError = false;
+  } catch {
+    // get-session が落ちた。ここで投げると素の error.html になるので、印だけ付ける（#9）
+    event.locals.user = null;
+    event.locals.sessionError = true;
+  }
   return resolve(event);
 };
 ```
@@ -214,6 +223,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 ```ts
 // apps/svelte/src/lib/server/session.ts
 export function requireUser({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>): User {
+  if (locals.sessionError) error(503, 'ログインの状態を確かめられませんでした'); // +error.svelte が描く
   if (!locals.user) redirect(303, loginUrl(url)); // /login?redirect=<今のパス>
   return locals.user;
 }
@@ -227,7 +237,7 @@ export const load: PageServerLoad = async (event) => {
 
 - SvelteKit の Auth のページ（[svelte.dev/docs/kit/auth](https://svelte.dev/docs/kit/auth)）は「`+layout.server.ts` より `+page.server.ts` で確かめる」ことを勧めている。レイアウトの `load` は画面の中の遷移で動き直さないことがあり、ページの `load` と並列に動くので、レイアウトで弾いてもページの `load` は動いてしまうため
 - [+layout.server.ts](../apps/svelte/src/routes/+layout.server.ts) は `locals.user` をヘッダーのために渡すだけで、守りはしない
-- `handle` の中で `event.route.id` を見て弾く書き方もドキュメントにある（パスの文字列で比べると `/%61dmin` のように迂回されるので、`route.id` を使えとある）。ページが増える #8 で、どちらにするか判断する
+- `handle` の中で `event.route.id` を見て弾く書き方もドキュメントにある（パスの文字列で比べると `/%61dmin` のように迂回されるので、`route.id` を使えとある）。#9 でページが 3 つに増えたが、各ページ（とプロジェクトのレイアウト）の `load` で `requireUser` を呼ぶ形を続けた（[06 章](06-routing-and-layout.md#sveltekit)）
 
 ### ログイン・ログアウト: form actions と `use:enhance`
 
@@ -283,14 +293,14 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   return router.createUrlTree(['/login'], { queryParams: { redirect: state.url } });
 };
 
-// apps/angular/src/app/app.routes.ts
-{ path: '', component: Projects, title: 'プロジェクト', canActivate: [authGuard] },
+// apps/angular/src/app/app.routes.ts（#9 で、ログイン後の枠のルートに付け替えた）
+{ path: '', component: AuthedLayout, canActivate: [authGuard], children: [/* 一覧・プロジェクト */] },
 ```
 
 - ガードは関数で書き、ルートの表の `canActivate` に並べる（クラスで `CanActivate` を実装する書き方は古い）
 - `UrlTree` を返すとそこへ遷移する。**SSR では、ガードが返した `UrlTree` を `@angular/ssr` が HTTP の 302 にする**（描画した結果の URL が、頼まれた URL と違えばリダイレクトの応答を返す）
 - `inject()` は「注入のコンテキスト」の中でしか呼べない。`async` の関数で `await` の後に呼ぶとエラーになるので、先に取っておく（Nuxt の composable と同じ注意）
-- ログイン中のユーザーは `Auth` サービス（[auth.ts](../apps/angular/src/app/auth.ts)）の signal に入れ、[app.html](../apps/angular/src/app/app.html) が `@if (user(); as user)` でヘッダーを出す
+- ログイン中のユーザーは `Auth` サービス（[auth.ts](../apps/angular/src/app/auth.ts)）の signal に入れ、[authed-layout.html](../apps/angular/src/app/authed-layout/authed-layout.html)（#9 で `app.html` から移した）が `@if (user(); as user)` でヘッダーを出す
 
 ### ログイン・ログアウト: ブラウザから API を直接、Signal Forms
 
@@ -319,7 +329,7 @@ protected readonly loginForm = form(
 
 - **ログインはブラウザが API を直接呼ぶ。** `Set-Cookie` はブラウザが覚えるので、書き写しは要らない。`Origin` はブラウザが付ける（`http://localhost:3007` は `WEB_ORIGINS` に入っている）。他の 3 つのような「アプリのサーバーでのログイン」はない
 - 送信中かは `loginForm().submitting()`。Reactive Forms（`FormGroup`）や Template-driven Forms（`ngModel`）も使えるが、signal で状態を持ついまの Angular に合わせた
-- ログアウトは [app.ts](../apps/angular/src/app/app.ts) のボタンで `POST /api/auth/sign-out` を呼び、`/login` へ
+- ログアウトは [authed-layout.ts](../apps/angular/src/app/authed-layout/authed-layout.ts) のボタンで `POST /api/auth/sign-out` を呼び、`/login` へ
 
 ### 転送キャッシュ: Cookie 付きの応答をブラウザに渡すか
 
@@ -389,10 +399,10 @@ React の 3 列は、各公式ドキュメント（[Next.js: Authentication](htt
 
 | | 未ログインならリダイレクト | ログイン | ログアウト |
 | --- | --- | --- | --- |
-| Nuxt | [test/nuxt/auth.test.ts](../apps/nuxt/test/nuxt/auth.test.ts)（ミドルウェアを直接呼ぶ。`navigateTo` は `mockNuxtImport`） | 同じファイル（ログイン画面を描き、`/api/login` を `registerEndpoint` で差し替え） | 同じファイル（`app.vue` を描いてボタンを押す） |
+| Nuxt | [test/nuxt/auth.test.ts](../apps/nuxt/test/nuxt/auth.test.ts)（ミドルウェアを直接呼ぶ。`navigateTo` は `mockNuxtImport`） | 同じファイル（ログイン画面を描き、`/api/login` を `registerEndpoint` で差し替え） | 同じファイル（`layouts/default.vue` を描いてボタンを押す） |
 | SolidStart | [src/lib/server/session.test.ts](../apps/solid/src/lib/server/session.test.ts)（`requireUser` が投げる `Response` の `Location`） | 同じファイル（`signIn`） | 同じファイル（`signOut`） |
 | SvelteKit | [src/routes/auth.test.ts](../apps/svelte/src/routes/auth.test.ts)（`load` に `locals` を渡す） | 同じファイル（`actions.default` に `Request` を渡す） | 同じファイル（`logout/+server.ts` の `POST`） |
-| Angular | [src/app/auth.spec.ts](../apps/angular/src/app/auth.spec.ts)（`RouterTestingHarness` でガード付きのルートへ遷移） | 同じファイル（ログイン画面を描いてフォームを送る） | 同じファイル（`App` を描いてボタンを押す） |
+| Angular | [src/app/auth.spec.ts](../apps/angular/src/app/auth.spec.ts)（`RouterTestingHarness` でガード付きのルートへ遷移） | 同じファイル（ログイン画面を描いてフォームを送る） | 同じファイル（`AuthedLayout` を描いてボタンを押す） |
 
 - SvelteKit の `load`・action・`+server.ts` は「イベントを受けて値を返すか `redirect` を投げる」関数なので、何も差し替えずにそのまま呼べる。React Router と同じくテストしやすい
 - SolidStart の `query`・`action` はルーターの中でしか呼べないので、中身を `"use server"` の外の関数（`src/lib/server/session.ts`）に分け、そちらをテストした。`getRequestEvent` は `vi.mock` で差し替え
@@ -414,8 +424,8 @@ pnpm --filter angular-app dev          # 3007
 
 ## 読むファイル
 
-- Nuxt: [app/middleware/auth.ts](../apps/nuxt/app/middleware/auth.ts)・[app/composables/useCurrentUser.ts](../apps/nuxt/app/composables/useCurrentUser.ts)・[app/pages/login.vue](../apps/nuxt/app/pages/login.vue)・[app/app.vue](../apps/nuxt/app/app.vue)・[server/utils/api.ts](../apps/nuxt/server/utils/api.ts)・[server/api/login.post.ts](../apps/nuxt/server/api/login.post.ts)・[server/api/logout.post.ts](../apps/nuxt/server/api/logout.post.ts)・[server/api/session.get.ts](../apps/nuxt/server/api/session.get.ts)
-- SolidStart: [src/lib/auth.ts](../apps/solid/src/lib/auth.ts)・[src/lib/server/session.ts](../apps/solid/src/lib/server/session.ts)・[src/routes/index.tsx](../apps/solid/src/routes/index.tsx)・[src/routes/login.tsx](../apps/solid/src/routes/login.tsx)・[src/components/UserMenu.tsx](../apps/solid/src/components/UserMenu.tsx)
+- Nuxt: [app/middleware/auth.ts](../apps/nuxt/app/middleware/auth.ts)・[app/composables/useCurrentUser.ts](../apps/nuxt/app/composables/useCurrentUser.ts)・[app/pages/login.vue](../apps/nuxt/app/pages/login.vue)・[app/layouts/default.vue](../apps/nuxt/app/layouts/default.vue)・[server/utils/api.ts](../apps/nuxt/server/utils/api.ts)・[server/api/login.post.ts](../apps/nuxt/server/api/login.post.ts)・[server/api/logout.post.ts](../apps/nuxt/server/api/logout.post.ts)・[server/api/session.get.ts](../apps/nuxt/server/api/session.get.ts)
+- SolidStart: [src/lib/auth.ts](../apps/solid/src/lib/auth.ts)・[src/lib/server/session.ts](../apps/solid/src/lib/server/session.ts)・[src/routes/(authed).tsx](<../apps/solid/src/routes/(authed).tsx>)・[src/routes/login.tsx](../apps/solid/src/routes/login.tsx)・[src/components/UserMenu.tsx](../apps/solid/src/components/UserMenu.tsx)
 - SvelteKit: [src/hooks.server.ts](../apps/svelte/src/hooks.server.ts)・[src/lib/server/session.ts](../apps/svelte/src/lib/server/session.ts)・[src/routes/+page.server.ts](../apps/svelte/src/routes/+page.server.ts)・[src/routes/+layout.server.ts](../apps/svelte/src/routes/+layout.server.ts)・[src/routes/login/+page.server.ts](../apps/svelte/src/routes/login/+page.server.ts)・[src/routes/logout/+server.ts](../apps/svelte/src/routes/logout/+server.ts)
 - Angular: [credentials.interceptor.ts](../apps/angular/src/app/credentials.interceptor.ts)・[auth.ts](../apps/angular/src/app/auth.ts)・[auth.guard.ts](../apps/angular/src/app/auth.guard.ts)・[login/login.ts](../apps/angular/src/app/login/login.ts)・[app.config.ts](../apps/angular/src/app/app.config.ts)・[app.routes.server.ts](../apps/angular/src/app/app.routes.server.ts)
 - 公式ドキュメント: [Nuxt: Data Fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching)・[Nuxt: middleware](https://nuxt.com/docs/4.x/directory-structure/app/middleware)・[SvelteKit: Auth](https://svelte.dev/docs/kit/auth)・[SvelteKit: Form actions](https://svelte.dev/docs/kit/form-actions)・[Angular: Signal Forms](https://angular.dev/guide/forms/signals/overview)・[Angular: SSR](https://angular.dev/guide/ssr)、SolidStart は公式テンプレート `solidjs/templates` の `solid-start-v2/with-auth`

@@ -123,12 +123,9 @@ Angular だけはもう 1 つ、[app.routes.server.ts](../apps/angular/src/app/a
 ```ts
 // apps/nuxt/server/api/projects.get.ts
 export default defineEventHandler(async (event) => {
-  const { apiUrl } = useRuntimeConfig(event)
-  const client = createClient(apiUrl, {
-    headers: { cookie: requestCookie(event) }, // ブラウザの Cookie を転送（05 章）
-  })
-  const res = await client.api.projects.$get()
-  // ...
+  // apiClient は server/utils/api.ts。runtimeConfig の apiUrl に、ブラウザの Cookie を付けて呼ぶ（05 章）
+  const res = await apiClient(event).api.projects.$get()
+  if (res.status !== 200) return await throwApiError(res)
   return await res.json()
 })
 ```
@@ -150,9 +147,9 @@ const { data, status, error } = await useFetch('/api/projects')
 
 ```ts
 // apps/solid/src/lib/projects.ts
-export const getProjects = query(async (path: string) => {
+export const getProjects = query(async () => {
   "use server";
-  const client = createClient(apiUrl(), { headers: { cookie: requestCookie() } }); // 05 章
+  const res = await client().api.projects.$get(); // client() はブラウザの Cookie を付ける（05 章）
   // ... API を呼んで items を返す
 }, "projects");
 ```
@@ -160,11 +157,11 @@ export const getProjects = query(async (path: string) => {
 ルートは `preload` で取り始め、コンポーネントで `createAsync` で受ける。読む前に値がまだなければ `<Suspense>` の fallback が出る。
 
 ```tsx
-// apps/solid/src/routes/index.tsx
-export const route = { preload: ({ location }) => getProjects(location.pathname) } satisfies RouteDefinition;
+// apps/solid/src/routes/(authed)/index.tsx（#9 でルートグループ (authed) の下に移した）
+export const route = { preload: () => { void getProjects(); } } satisfies RouteDefinition;
 
 export default function Home() {
-  const projects = createAsync(() => getProjects(location.pathname));
+  const projects = createAsync(() => getProjects());
   // <ErrorBoundary> と <Suspense> の中で projects() を読む
 }
 ```
@@ -302,7 +299,7 @@ Angular は、React の 3 つとも他の 3 つとも構成の考え方が違う
 | アプリ | 道具 | テストするもの |
 | --- | --- | --- |
 | Nuxt | `@nuxt/test-utils`（Nuxt 環境）+ `@testing-library/vue` | ページ全体を `renderSuspended` で描き、`registerEndpoint` でサーバールートを差し替える（[test/nuxt/index.test.ts](../apps/nuxt/test/nuxt/index.test.ts)） |
-| SolidStart | `@solidjs/testing-library` | 一覧の部品 `ProjectList`（[ProjectList.test.tsx](../apps/solid/src/components/ProjectList.test.tsx)） |
+| SolidStart | `@solidjs/testing-library` | 一覧の部品 `ProjectList`（#9 から [views.test.tsx](../apps/solid/src/components/views.test.tsx)） |
 | SvelteKit | `@testing-library/svelte` | `+page.svelte` に `data` を渡して描く（[page.svelte.test.ts](../apps/svelte/src/routes/page.svelte.test.ts)） |
 | Angular | `ng test`（Vitest）+ `@testing-library/angular` | `Projects` を描き、`HttpTestingController` で API の応答を流し込む（[projects.spec.ts](../apps/angular/src/app/projects/projects.spec.ts)） |
 
@@ -331,7 +328,7 @@ API を別のポートで立てたときは、Nuxt は `NUXT_API_URL`、他の 3
 ## 読むファイル
 
 - Nuxt: [nuxt.config.ts](../apps/nuxt/nuxt.config.ts)・[app/pages/index.vue](../apps/nuxt/app/pages/index.vue)・[server/api/projects.get.ts](../apps/nuxt/server/api/projects.get.ts)
-- SolidStart: [src/app.tsx](../apps/solid/src/app.tsx)・[src/routes/index.tsx](../apps/solid/src/routes/index.tsx)・[src/lib/projects.ts](../apps/solid/src/lib/projects.ts)
+- SolidStart: [src/app.tsx](../apps/solid/src/app.tsx)・[src/routes/(authed)/index.tsx](<../apps/solid/src/routes/(authed)/index.tsx>)・[src/lib/projects.ts](../apps/solid/src/lib/projects.ts)
 - SvelteKit: [src/routes/+page.server.ts](../apps/svelte/src/routes/+page.server.ts)・[src/routes/+page.svelte](../apps/svelte/src/routes/+page.svelte)・[src/env.ts](../apps/svelte/src/env.ts)
 - Angular: [app.config.ts](../apps/angular/src/app/app.config.ts)・[app.config.server.ts](../apps/angular/src/app/app.config.server.ts)・[app.routes.server.ts](../apps/angular/src/app/app.routes.server.ts)・[projects/projects.ts](../apps/angular/src/app/projects/projects.ts)・[server.ts](../apps/angular/src/server.ts)
 - 公式ドキュメント: [Nuxt: server](https://nuxt.com/docs/4.x/directory-structure/server)・[Nuxt: Testing](https://nuxt.com/docs/4.x/getting-started/testing)・[SvelteKit: Loading data](https://svelte.dev/docs/kit/load)・[SvelteKit: Environment variables](https://svelte.dev/docs/kit/environment-variables)・[Svelte: Testing](https://svelte.dev/docs/svelte/testing)・[Angular: SSR](https://angular.dev/guide/ssr)・[Angular: httpResource](https://angular.dev/guide/http/http-resource)・[Solid Router の README](https://github.com/solidjs/solid-router)
