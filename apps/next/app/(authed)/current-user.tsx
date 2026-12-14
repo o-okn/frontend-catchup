@@ -1,5 +1,5 @@
 import { getCurrentUser } from "@/lib/session";
-import { logout } from "./auth-actions";
+import { logout } from "../auth-actions";
 
 export async function CurrentUser() {
   const user = await getCurrentUser();

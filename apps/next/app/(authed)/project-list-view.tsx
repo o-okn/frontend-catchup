@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Project } from "@/lib/api";
 
 export function ProjectListView({ projects }: { projects: Project[] }) {
@@ -8,7 +9,12 @@ export function ProjectListView({ projects }: { projects: Project[] }) {
     <ul className="divide-y divide-zinc-200 rounded border border-zinc-200">
       {projects.map((project) => (
         <li key={project.id} className="p-4">
-          <p className="font-semibold">{project.name}</p>
+          <Link
+            href={`/projects/${project.id}`}
+            className="font-semibold underline"
+          >
+            {project.name}
+          </Link>
           {project.description && (
             <p className="text-sm text-zinc-600">{project.description}</p>
           )}

@@ -13,9 +13,8 @@ export async function ProjectList() {
     redirect("/login");
   }
   if (res.status !== 200) {
-    return (
-      <p role="alert">プロジェクトを読み込めませんでした（{res.status}）</p>
-    );
+    // error.tsx が受け取って「もう一度」を出す
+    throw new Error(`プロジェクトを読み込めませんでした（${res.status}）`);
   }
   const { items } = await res.json();
   return <ProjectListView projects={items} />;

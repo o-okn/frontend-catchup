@@ -56,7 +56,7 @@ apps/next/                         apps/tanstack/                     apps/react
                                    └── tsr.config.json
 ```
 
-（ログインのために足したファイルは [05 章](05-login.md) の「読むファイル」）
+（この図は #4 の時点のもの。ログインのために足したファイルは [05 章](05-login.md)、プロジェクト・タスクの画面のために足したファイルと、Next.js の一覧を `app/(authed)/` に移したことは [06 章](06-routing-and-layout.md) の「読むファイル」）
 
 | | Next.js | TanStack Start | React Router |
 | --- | --- | --- | --- |
@@ -75,10 +75,10 @@ Next.js 16.5 の create コマンドは、[next.config.ts](../apps/next/next.con
 
 ### Next.js: ディレクトリがそのままルート
 
-`app/` の下のディレクトリが URL のパスになり、そこに置いた `page.tsx` がページ、`layout.tsx` が枠になる。`app/page.tsx` が `/`、`app/projects/[projectId]/page.tsx` を作れば `/projects/1` になる。ルートの表はどこにもなく、ファイルの置き場所が表そのもの。
+`app/` の下のディレクトリが URL のパスになり、そこに置いた `page.tsx` がページ、`layout.tsx` が枠になる。`app/page.tsx` が `/`、`app/projects/[projectId]/page.tsx` を作れば `/projects/1` になる（`(authed)` のように括弧で囲んだディレクトリは URL に出ない。#8 で一覧を `app/(authed)/page.tsx` に移した。[06 章](06-routing-and-layout.md)）。ルートの表はどこにもなく、ファイルの置き場所が表そのもの。
 
 ```tsx
-// apps/next/app/page.tsx
+// apps/next/app/page.tsx（#4 の時点。#8 で app/(authed)/page.tsx に移した）
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-2xl p-8">
@@ -98,7 +98,7 @@ export default function Home() {
 `src/routes/` の下のファイルがルートになる点は Next.js に似ているが、各ファイルが `createFileRoute('/')({...})` で**ルートのオブジェクト**を export し、Vite のプラグインがそれを集めて [src/routeTree.gen.ts](../apps/tanstack/src/routeTree.gen.ts) を生成する。[src/router.tsx](../apps/tanstack/src/router.tsx) がその木から router を作り、`declare module` で型に登録する。
 
 ```tsx
-// apps/tanstack/src/routes/_authed/index.tsx（#6 でログイン必須のレイアウト `_authed` の下に移した）
+// apps/tanstack/src/routes/_authed/index.tsx（#6 でログイン必須のレイアウト `_authed` の下に移した。#4 の時点の形）
 export const Route = createFileRoute('/_authed/')({
   loader: () => getProjects(),
   pendingComponent: () => <p>読み込み中…</p>,
@@ -126,20 +126,19 @@ export default [
 ] satisfies RouteConfig;
 ```
 
+（#4 の時点の表。#8 でレイアウトとネストしたルートを足した。[06 章](06-routing-and-layout.md)）
+
 ルートモジュール（[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)）は、`loader`・`default`（コンポーネント）・`ErrorBoundary`・`meta` などを決まった名前で export する。`react-router typegen` が、ルートごとに `Route.LoaderArgs`・`Route.ComponentProps` などの型を `.react-router/types` に生成し、`import type { Route } from "./+types/home"` で読む。
 
 ```tsx
 // apps/react-router/app/routes/home.tsx
 export async function loader({ request }: Route.LoaderArgs) {
-  const user = await requireUser(request); // ログイン必須（05 章）
+  // ログインの確かめは #8 で親のレイアウトの middleware に移した（06 章）
   const client = createServerClient(requestCookie(request));
   const res = await client.api.projects.$get();
-  // ...（401 はログイン画面へ）
-  if (res.status !== 200) {
-    throw data("プロジェクトを読み込めませんでした", { status: res.status });
-  }
+  if (res.status !== 200) apiFailure(request, res, "プロジェクト"); // 401 はログイン画面へ、それ以外は data() を投げる
   const { items } = await res.json();
-  return { user, projects: items };
+  return { projects: items };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -165,10 +164,10 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 
 ### Next.js: 既定はサーバー（Server Components）
 
-App Router のコンポーネントは、何も書かなければ **Server Component** で、サーバーでしか動かない。ブラウザには、描画した結果（RSC Payload）だけが送られ、コンポーネントの JS は届かない。だから [app/project-list.tsx](../apps/next/app/project-list.tsx) は `async` 関数にして、そのまま API を呼べる。
+App Router のコンポーネントは、何も書かなければ **Server Component** で、サーバーでしか動かない。ブラウザには、描画した結果（RSC Payload）だけが送られ、コンポーネントの JS は届かない。だから [app/(authed)/project-list.tsx](<../apps/next/app/(authed)/project-list.tsx>) は `async` 関数にして、そのまま API を呼べる。
 
 ```tsx
-// apps/next/app/project-list.tsx（サーバーでしか動かない）
+// apps/next/app/(authed)/project-list.tsx（サーバーでしか動かない）
 export async function ProjectList() {
   const client = createClient(apiUrl(), {
     headers: { cookie: await requestCookie() }, // ブラウザから来た Cookie（05 章）
@@ -256,7 +255,7 @@ Turborepo 経由の `pnpm dev` でも渡るよう、[turbo.json](../turbo.json) 
 
 | アプリ | 設定 | テスト |
 | --- | --- | --- |
-| `apps/next` | [vitest.config.mts](../apps/next/vitest.config.mts)（`@vitejs/plugin-react`、Next.js のドキュメントの通り） | [app/project-list-view.test.tsx](../apps/next/app/project-list-view.test.tsx) |
+| `apps/next` | [vitest.config.mts](../apps/next/vitest.config.mts)（`@vitejs/plugin-react`、Next.js のドキュメントの通り） | [app/(authed)/project-list-view.test.tsx](<../apps/next/app/(authed)/project-list-view.test.tsx>) |
 | `apps/tanstack` | [vitest.config.ts](../apps/tanstack/vitest.config.ts) | [src/components/ProjectListView.test.tsx](../apps/tanstack/src/components/ProjectListView.test.tsx) |
 | `apps/react-router` | [vitest.config.ts](../apps/react-router/vitest.config.ts) | [app/components/project-list-view.test.tsx](../apps/react-router/app/components/project-list-view.test.tsx) |
 
@@ -264,11 +263,11 @@ Turborepo 経由の `pnpm dev` でも渡るよう、[turbo.json](../turbo.json) 
 
 - **Next.js** は「React をサーバーで動かすこと」を中心に据えている。Server Components で、データを取るコードと描画をサーバーに置き、ブラウザには結果と、`'use client'` の部品の JS だけを送る。`cacheComponents` で、何をキャッシュし何をリクエストごとにするかも明示させる。そのぶん、ブラウザとサーバーの往復が見えにくく、覚える規約（ファイル名、`'use client'`、`'use cache'`、`connection()`）が多い
 - **TanStack Start** は「型安全なクライアントのルーター（TanStack Router）に、サーバーを足したもの」。コードは既定で両方で動き、サーバーでだけ動かしたい処理を `createServerFn` で RPC にする。ルートの木を生成して型にするので、URL・パラメータ・検索パラメータ・loader のデータが一本の型でつながる
-- **React Router** は Remix の流れで、「HTTP のリクエストに対して loader / action（サーバーの関数）が応える」という Web 標準に近いモデル。ルートの表を明示的に書き、データは `loader`、変更は `<Form>` と `action`（#8 以降）。サーバーとブラウザの境目は loader の名前で決まるので分かりやすい
+- **React Router** は Remix の流れで、「HTTP のリクエストに対して loader / action（サーバーの関数）が応える」という Web 標準に近いモデル。ルートの表を明示的に書き、データは `loader`、変更は `<Form>` と `action`（#12）。サーバーとブラウザの境目は loader の名前で決まるので分かりやすい
 
 ## 読むファイル
 
-- Next.js: [app/page.tsx](../apps/next/app/page.tsx)・[app/project-list.tsx](../apps/next/app/project-list.tsx)・[app/layout.tsx](../apps/next/app/layout.tsx)・[next.config.ts](../apps/next/next.config.ts)
+- Next.js: [app/(authed)/page.tsx](<../apps/next/app/(authed)/page.tsx>)・[app/(authed)/project-list.tsx](<../apps/next/app/(authed)/project-list.tsx>)・[app/layout.tsx](../apps/next/app/layout.tsx)・[next.config.ts](../apps/next/next.config.ts)
 - TanStack Start: [src/routes/\_authed/index.tsx](../apps/tanstack/src/routes/_authed/index.tsx)・[src/server/projects.ts](../apps/tanstack/src/server/projects.ts)・[src/routes/\_\_root.tsx](../apps/tanstack/src/routes/__root.tsx)・[src/router.tsx](../apps/tanstack/src/router.tsx)
 - React Router: [app/routes.ts](../apps/react-router/app/routes.ts)・[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)・[app/root.tsx](../apps/react-router/app/root.tsx)・[react-router.config.ts](../apps/react-router/react-router.config.ts)
 - 公式のドキュメント: Next.js は `apps/next/node_modules/next/dist/docs/`（インストールした版に同梱）、[TanStack Start の Execution Model](https://tanstack.com/start/latest/docs/framework/react/guide/execution-model)、[React Router の Testing](https://reactrouter.com/start/framework/testing)

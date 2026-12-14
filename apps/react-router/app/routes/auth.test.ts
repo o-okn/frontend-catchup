@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { RouterContextProvider } from "react-router";
+import { userContext } from "~/context";
+import { middleware } from "./authed";
 import { action as loginAction } from "./login";
 import { action as logoutAction } from "./logout";
 import { loader as homeLoader } from "./home";
@@ -25,38 +28,47 @@ async function thrown(promise: Promise<unknown>): Promise<unknown> {
   throw new Error("投げなかった");
 }
 
-test("未ログインなら、元の URL を redirect に付けてログイン画面へ", async () => {
+// レイアウト（routes/authed.tsx）の middleware を呼ぶ。使わない引数（params など）は省く
+async function runAuthMiddleware(request: Request) {
+  const context = new RouterContextProvider();
+  const [auth] = middleware;
+  await auth({ request, context } as never, async () => new Response());
+  return context;
+}
+
+test("未ログインなら、middleware が元の URL を redirect に付けてログイン画面へ", async () => {
   fetchMock.mockResolvedValue(Response.json(null));
   const res = await thrown(
-    homeLoader(args(new Request("http://localhost:3003/?page=2"))),
+    runAuthMiddleware(new Request("http://localhost:3003/projects/1?page=2")),
   );
   expect(res).toBeInstanceOf(Response);
   const location = (res as Response).headers.get("location");
-  expect(location).toBe("/login?redirect=%2F%3Fpage%3D2");
+  expect(location).toBe("/login?redirect=%2Fprojects%2F1%3Fpage%3D2");
 });
 
-test("ログイン中なら、Cookie を転送して一覧を取る", async () => {
-  fetchMock
-    .mockResolvedValueOnce(
-      Response.json({
-        session: { token: "secret" },
-        user: { id: "user-aoi", name: "佐藤 葵", email: "aoi@example.com" },
-      }),
-    )
-    .mockResolvedValueOnce(Response.json({ items: [] }));
+test("ログイン中なら、middleware がユーザーを context に入れる", async () => {
+  const user = { id: "user-aoi", name: "佐藤 葵", email: "aoi@example.com" };
+  fetchMock.mockResolvedValue(
+    Response.json({ session: { token: "secret" }, user }),
+  );
+  const context = await runAuthMiddleware(
+    new Request("http://localhost:3003/", {
+      headers: { cookie: "better-auth.session_token=abc.def" },
+    }),
+  );
+  expect(context.get(userContext)).toEqual(user);
+});
+
+test("一覧の loader は Cookie を転送して API を呼ぶ", async () => {
+  fetchMock.mockResolvedValue(Response.json({ items: [] }));
   const request = new Request("http://localhost:3003/", {
     headers: { cookie: "better-auth.session_token=abc.def" },
   });
-  const result = await homeLoader(args(request));
-  expect(result).toEqual({
-    user: { id: "user-aoi", name: "佐藤 葵", email: "aoi@example.com" },
-    projects: [],
-  });
-  for (const [, init] of fetchMock.mock.calls) {
-    expect(new Headers(init?.headers).get("cookie")).toBe(
-      "better-auth.session_token=abc.def",
-    );
-  }
+  expect(await homeLoader(args(request))).toEqual({ projects: [] });
+  const [, init] = fetchMock.mock.calls[0];
+  expect(new Headers(init?.headers).get("cookie")).toBe(
+    "better-auth.session_token=abc.def",
+  );
 });
 
 function loginRequest(values: Record<string, string>) {
