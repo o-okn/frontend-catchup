@@ -1,0 +1,104 @@
+:root {
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2937;
+  background: #fff;
+}
+
+body {
+  margin: 0;
+}
+
+#app {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+header .user {
+  margin-left: auto;
+}
+
+a {
+  color: #2563eb;
+}
+
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+
+form.login,
+.login form,
+form.create {
+  flex-direction: column;
+  align-items: stretch;
+  max-width: 24rem;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+
+input,
+select,
+button {
+  font: inherit;
+  padding: 0.25rem 0.5rem;
+}
+
+.error {
+  color: #b91c1c;
+}
+
+.loading,
+.hint,
+.meta {
+  color: #6b7280;
+}
+
+ul.tasks {
+  padding: 0;
+  list-style: none;
+}
+
+ul.tasks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.status {
+  padding: 0 0.5rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  background: #e5e7eb;
+}
+
+.status-doing {
+  background: #dbeafe;
+}
+
+.status-done {
+  background: #dcfce7;
+}
+
+.pager {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}

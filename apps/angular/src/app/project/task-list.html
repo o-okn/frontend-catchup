@@ -1,0 +1,61 @@
+<app-task-filters [members]="members()" [query]="query()" />
+@if (shown(); as page) {
+  <section [attr.aria-busy]="tasks.isLoading()" [class.opacity-50]="tasks.isLoading()">
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="font-semibold">タスク（{{ page.total }} 件）</h2>
+      <a [routerLink]="['/projects', projectId(), 'tasks', 'new']" class="text-sm underline"
+        >タスクを作る</a
+      >
+    </div>
+    @if (page.items.length === 0) {
+      <p>
+        @if (page.total > 0) {
+          このページにはタスクがありません
+        } @else if (filtered()) {
+          条件に合うタスクはありません
+        } @else {
+          タスクはまだありません
+        }
+      </p>
+    } @else {
+      <ul class="divide-y rounded border">
+        @for (task of page.items; track task.id) {
+          <li class="flex justify-between gap-4 p-3">
+            <a [routerLink]="['/projects', projectId(), 'tasks', task.id]" class="underline">{{
+              task.title
+            }}</a>
+            <span class="shrink-0 text-sm text-gray-600"
+              >{{ statusLabel[task.status] }}・{{ priorityLabel[task.priority]
+              }}{{ task.dueAt ? '・' + task.dueAt : ''
+              }}{{ task.assignee ? '・' + task.assignee.name : '' }}</span
+            >
+          </li>
+        }
+      </ul>
+    }
+    @if (page.totalPages > 1) {
+      <nav aria-label="ページ送り" class="mt-3 flex items-center gap-4 text-sm">
+        @if (page.page > 1) {
+          <a [routerLink]="[]" [queryParams]="pageParams(page.page - 1)" class="underline">前へ</a>
+        } @else {
+          <span class="text-gray-400">前へ</span>
+        }
+        <span>{{ page.page }} / {{ page.totalPages }} ページ</span>
+        @if (page.page < page.totalPages) {
+          <a [routerLink]="[]" [queryParams]="pageParams(page.page + 1)" class="underline">次へ</a>
+        } @else {
+          <span class="text-gray-400">次へ</span>
+        }
+      </nav>
+    }
+  </section>
+} @else if (notFound()) {
+  <app-not-found-message what="プロジェクト" />
+} @else if (tasks.error()) {
+  <p role="alert" class="text-red-600">
+    タスクを読み込めませんでした: {{ errorMessage(tasks.error()) }}
+    <button type="button" class="ml-2 underline" (click)="tasks.reload()">もう一度</button>
+  </p>
+} @else {
+  <p>タスクを読み込み中…</p>
+}

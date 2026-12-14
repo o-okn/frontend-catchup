@@ -1,0 +1,48 @@
+@if (visibleTask(); as task) {
+  <article>
+    <div class="flex gap-4 text-sm">
+      <a [routerLink]="['/projects', task.projectId]" class="underline">タスクの一覧へ</a>
+      <a [routerLink]="['/projects', task.projectId, 'tasks', task.id, 'edit']" class="underline"
+        >編集</a
+      >
+    </div>
+    <h2 class="mt-2 text-xl font-bold">{{ task.title }}</h2>
+    <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 text-sm">
+      <dt>ステータス</dt>
+      <dd>
+        <app-task-status [taskId]="task.id" [status]="task.status" (saved)="saved($event)" />
+      </dd>
+      <dt>優先度</dt>
+      <dd>{{ priorityLabel[task.priority] }}</dd>
+      <dt>担当</dt>
+      <dd>{{ task.assignee?.name ?? 'なし' }}</dd>
+      <dt>期限</dt>
+      <dd>{{ task.dueAt ?? 'なし' }}</dd>
+      <dt>タグ</dt>
+      <dd>{{ tagNames() }}</dd>
+    </dl>
+    @if (task.body) {
+      <p class="mt-4 whitespace-pre-wrap">{{ task.body }}</p>
+    }
+  </article>
+  <section class="mt-6">
+    <!-- コメントの部品のコードは、ここが画面に入ってから読む（別のチャンク）。
+         サーバーでは @placeholder だけを描き、ブラウザで読み込んでから API を呼ぶ -->
+    @defer (on viewport) {
+      <app-comments [taskId]="task.id" />
+    } @placeholder {
+      <p>コメントを読み込み中…</p>
+    } @error {
+      <p role="alert" class="text-red-600">コメントの部品を読み込めませんでした</p>
+    }
+  </section>
+} @else if (notFound()) {
+  <app-not-found-message what="タスク" />
+} @else if (task.error()) {
+  <p role="alert" class="text-red-600">
+    タスクを読み込めませんでした: {{ errorMessage(task.error()) }}
+    <button type="button" class="ml-2 underline" (click)="task.reload()">もう一度</button>
+  </p>
+} @else {
+  <p>タスクを読み込み中…</p>
+}

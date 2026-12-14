@@ -5,6 +5,9 @@ packages:
 
 allowBuilds:
   esbuild: true
+  '@parcel/watcher': false
   lightningcss: true
+  lmdb: false
+  msgpackr-extract: false
   sharp: false
   unrs-resolver: false
