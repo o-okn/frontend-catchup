@@ -1,4 +1,4 @@
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, useRouter } from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { useState } from 'react'
 import { login } from '#/server/auth'
@@ -13,6 +13,7 @@ export const Route = createFileRoute('/login')({
 
 function LoginPage() {
   const { redirect } = Route.useSearch()
+  const router = useRouter()
   const loginFn = useServerFn(login)
   const [error, setError] = useState<string>()
   const [pending, setPending] = useState(false)
@@ -22,6 +23,8 @@ function LoginPage() {
     const form = new FormData(event.currentTarget)
     setPending(true)
     setError(undefined)
+    // 前のユーザーの loader の結果がキャッシュに残っていると、別のユーザーで入った直後に一瞬それが出る
+    router.clearCache()
     try {
       // 成功するとサーバー関数が redirect を投げ、useServerFn が遷移する。
       // そのときの戻り値は遷移の結果（undefined）で、型の `{ error }` とは違う

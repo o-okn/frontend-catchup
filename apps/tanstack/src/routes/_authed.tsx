@@ -1,4 +1,9 @@
-import { Outlet, createFileRoute, redirect } from '@tanstack/react-router'
+import {
+  Outlet,
+  createFileRoute,
+  redirect,
+  useRouter,
+} from '@tanstack/react-router'
 import { useServerFn } from '@tanstack/react-start'
 import { getCurrentUser, logout } from '#/server/auth'
 
@@ -16,12 +21,19 @@ export const Route = createFileRoute('/_authed')({
 
 function AuthedLayout() {
   const { user } = Route.useRouteContext()
+  const router = useRouter()
   const logoutFn = useServerFn(logout)
+
+  // ログアウト後、前のユーザーの loader の結果をルーターのキャッシュに残さない
+  async function handleLogout() {
+    await logoutFn()
+    router.clearCache()
+  }
   return (
     <>
       <div className="mx-auto flex w-full max-w-2xl items-center justify-end gap-3 px-8 pt-4 text-sm">
         <span>{user.name}</span>
-        <button type="button" className="underline" onClick={() => logoutFn()}>
+        <button type="button" className="underline" onClick={handleLogout}>
           ログアウト
         </button>
       </div>
