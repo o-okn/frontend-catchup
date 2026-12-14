@@ -3,7 +3,7 @@ import { taskPriorities, taskStatuses } from "api/client";
 import { For, Show } from "solid-js";
 import { priorityLabel, statusLabel } from "~/lib/labels";
 import type { ProjectDetail, Task } from "~/lib/projects";
-import { formText, type FormFailure, type TaskField } from "~/lib/task-form";
+import { formText, textContent, type FormFailure, type TaskField } from "~/lib/task-form";
 import { createTask, updateTask } from "~/lib/tasks";
 
 // タスクの作成と編集のフォーム。<form action={action} method="post"> は、JS が動いていればルーターが
@@ -67,9 +67,10 @@ export default function TaskForm(props: {
             name="body"
             rows={4}
             // value は DOM のプロパティなので、サーバーの HTML には出ない。JS なしでも中身が入るよう
-            // textContent（textarea の初期値）にも入れる
+            // textContent（textarea の初期値）にも入れる。ただし中身があるときだけ: textContent を直に書くと、
+            // 空のときサーバーが空白 1 文字を出し（ハイドレーション用）、それが入力の初期値になる
             value={initial("body", props.task?.body ?? "")}
-            textContent={initial("body", props.task?.body ?? "")}
+            {...textContent(initial("body", props.task?.body ?? ""))}
             class="rounded border px-2 py-1"
             {...invalid("body")}
           />

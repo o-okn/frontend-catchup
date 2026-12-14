@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseFormId, toFieldErrors, toTaskJson, toTaskValues } from "./task-form";
+import { parseFormId, textContent, toFieldErrors, toTaskJson, toTaskValues } from "./task-form";
 
 const form = (values: Record<string, string>) => {
   const data = new FormData();
@@ -49,5 +49,12 @@ describe("toFieldErrors", () => {
       fieldErrors: { title: "Too small", assigneeId: "メンバーではありません" },
       others: ["タグがありません"]
     });
+  });
+});
+
+describe("textContent", () => {
+  it("空なら付けない（サーバーが空白 1 文字を出さないように）", () => {
+    expect(textContent("")).toEqual({});
+    expect(textContent("本文")).toEqual({ textContent: "本文" });
   });
 });

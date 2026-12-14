@@ -1,6 +1,6 @@
 import { useSubmissions } from "@solidjs/router";
 import { createEffect, For, on, Show } from "solid-js";
-import { formText, type FormFailure } from "~/lib/task-form";
+import { formText, textContent, type FormFailure } from "~/lib/task-form";
 import { postComment } from "~/lib/tasks";
 
 // コメントの投稿。送っている間は、送信中の submission の本文を一覧の下に薄く出す。
@@ -59,9 +59,9 @@ export default function CommentForm(props: { taskId: number; userName: string })
             name="body"
             required
             rows={3}
-            // textContent はサーバーの HTML 用（TaskForm と同じ）
+            // textContent はサーバーの HTML 用（TaskForm と同じく、中身があるときだけ）
             value={failedBody()}
-            textContent={failedBody()}
+            {...textContent(failedBody())}
             class="rounded border px-2 py-1"
           />
         </label>

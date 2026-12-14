@@ -66,3 +66,7 @@ export function parseFormId(input: FormInput, name: string): number | undefined 
 }
 
 export { text as formText };
+
+// textarea の中身（サーバーの HTML 用）。空なら付けない。textContent を JSX に直に書くと、
+// 空のときサーバーがハイドレーション用に空白 1 文字を出し、それが入力の初期値になるため
+export const textContent = (text: string) => (text ? { textContent: text } : {});
