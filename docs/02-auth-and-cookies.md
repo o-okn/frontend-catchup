@@ -210,7 +210,7 @@ const client = createClient('http://localhost:8787', {
 - **転送するのは `Cookie` ヘッダーだけ。** 受け取ったヘッダーを丸ごと渡さない。`Host`・`Content-Length`・`Connection` などはブラウザとアプリのサーバーの間の接続のためのもので、API へのリクエストに混ざると、別のホスト宛てになったり、本文の長さが合わなかったり、Node.js の `fetch` がエラーにしたりする
 - **ユーザーごとのキャッシュに注意。** Cookie によって中身が変わるレスポンスを、フレームワークのデータキャッシュやビルド時の静的生成に乗せない（他のユーザーに見えてしまう）。各フレームワークで「動的なページ」として扱う方法を、その章に書く
 - **`Set-Cookie` を書き写す。** サーバーからログインする（フォームの action などで `/api/auth/sign-in/email` を呼ぶ）なら、API の応答の `Set-Cookie` を、ブラウザへのレスポンスにそのまま付け直す。`res.headers.get('set-cookie')` は複数の Cookie をカンマでつないで壊すので、`res.headers.getSetCookie()`（配列）を使う。Cookie に `Domain` がないので、`localhost:3001` が付け直した Cookie も `localhost` のものになり、ブラウザから API への直接のリクエストにも付く。セッションの期限を延ばしたときの `Set-Cookie`（普通のエンドポイントの応答にも載る）も、書き写せばブラウザの Cookie の期限が揃う（書き写さなくても、ブラウザの Cookie は最初のログインから 7 日で切れるだけで、壊れはしない）
-- **サーバーから `/api/auth/*` に Cookie 付きで POST するときは `Origin` を付ける。** Better Auth は Cookie 付きの POST に `Origin` がないと 403（`MISSING_OR_NULL_ORIGIN`）を返す。サーバーからログアウトするなら、`Origin: http://localhost:3001` のように自分のアプリの Origin を付ける。ログイン（まだ Cookie がない）と `/api/projects` などは `Origin` なしで通る
+- **サーバーから `/api/auth/*` に Cookie 付きで POST するときは `Origin` を付ける。** Better Auth は Cookie 付きの POST に `Origin` がないと 403（`MISSING_OR_NULL_ORIGIN`）を返す。サーバーからログアウトするなら、`Origin: http://localhost:3001` のように自分のアプリの Origin を付ける。**ログインにも付ける**: Node.js の `fetch`（undici）はブラウザと同じく `Sec-Fetch-Mode: cors` を自動で付けるので、Better Auth は Cookie がなくても「ブラウザからのログイン」とみなし、`Origin` がないと 403 にする（curl は `Sec-Fetch-*` を付けないので通る）。`/api/projects` などは `Origin` なしで通る
 - **ブラウザの `Origin` を転送するなら `WEB_ORIGINS` に入っているものだけ。** 入っていない `Origin` の変更は 403 になる
 - **API の URL はサーバーとブラウザで同じでよい。** どちらも `http://localhost:8787`。本番で API が内部ネットワークにあるなら、サーバー用の URL を分けることになる
 - **127.0.0.1 と localhost を混ぜない。** 別のホスト（別の Site）なので、`localhost` の Cookie は `127.0.0.1:8787` に送られない。ブラウザで開く URL も API の URL も `localhost` に揃える
@@ -231,7 +231,7 @@ const client = createClient('http://localhost:8787', {
 - **Cookie**: 名前は `better-auth.session_token`。`HttpOnly` なので JS からは読めない・読まなくてよい。ドメインなしで `localhost` 全体に効くので、**8 つのアプリでログインの状態を共有する**（どれかでログアウトすると全部ログアウトになる）
 - **アプリ自身の Cookie** を作るなら、`better-auth.` で始まる名前は避ける（`localhost` の Cookie はポートに関係なく混ざる）
 - **ブラウザから呼ぶ**: すべての `fetch` に `credentials: 'include'`。型付きクライアントは `createClient(API, { init: { credentials: 'include' } })`
-- **サーバーから呼ぶ**: 受け取ったリクエストの `Cookie` ヘッダーだけを付ける。型付きクライアントは `createClient(API, { headers: { cookie } })`。サーバーでログインしたら `getSetCookie()` で書き写す。サーバーからログアウトするなら `Origin` に自分のアプリの URL を付ける
+- **サーバーから呼ぶ**: 受け取ったリクエストの `Cookie` ヘッダーだけを付ける。型付きクライアントは `createClient(API, { headers: { cookie } })`。サーバーでログインしたら `getSetCookie()` で書き写す。サーバーからログイン・ログアウトするなら `Origin` に自分のアプリの URL を付ける
 - **401** はログイン画面へ、**403** は「権限がありません」を出す
 - **ログインの確認に使うユーザー**: `aoi@example.com` / `password1234`（全部見える）、`ren@example.com` / `password1234`（プロジェクト 2 が見えない）
 - **新しいポートでアプリを動かす**: API を `WEB_ORIGINS=http://localhost:5173,... pnpm --filter api dev` のように立てる（カンマ区切り。既定は 3000〜3007）
