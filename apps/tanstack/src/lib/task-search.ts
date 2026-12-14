@@ -18,8 +18,13 @@ export const perPage = 10
 const oneOf = <T extends string>(list: ReadonlyArray<T>, value: unknown) =>
   list.find((item) => item === value)
 
+// `?q=404` は JSON として読まれて数の 404 で届く（JS なしの GET のフォームや手で書いた URL）。文字列に戻す
 const text = (value: unknown) =>
-  typeof value === 'string' ? value.trim() || undefined : undefined
+  typeof value === 'string' ||
+  typeof value === 'number' ||
+  typeof value === 'boolean'
+    ? String(value).trim() || undefined
+    : undefined
 
 // ルートの validateSearch に渡す。TanStack Router は URL の検索パラメータを JSON として読むので、
 // `?page=2` は数の 2、`?q=abc` は文字列で届く（手で書いた URL では型が違うこともある）。

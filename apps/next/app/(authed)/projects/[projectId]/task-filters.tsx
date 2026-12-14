@@ -44,6 +44,9 @@ export function TaskFilters({
     }
   }, [query.status, query.assigneeId, query.q, query.sort, query.order]);
 
+  // ページを離れたら、待っているデバウンスを捨てる（打ってすぐタスクへのリンクを押したとき、一覧に戻されない）
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   // フォームの今の値から URL を作る。条件を変えたら 1 ページ目に戻す
   function apply() {
     clearTimeout(timer.current);

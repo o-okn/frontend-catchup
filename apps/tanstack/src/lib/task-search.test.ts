@@ -31,13 +31,17 @@ test('知らない値や違う型は捨てる（API に投げて 400 にしな�
       sort: 'id',
       order: 'up',
       page: -1,
-      assigneeId: 42,
       q: ['a'],
     }),
   ).toEqual({})
   expect(validateTaskSearch({ page: 1.5 })).toEqual({})
   // 手で書いた `?page="2"` のような文字列でも数にする
   expect(validateTaskSearch({ page: '2' })).toEqual({ page: 2 })
+  // `?q=404` は数で届く。キーワードとしては文字列に戻す
+  expect(validateTaskSearch({ q: 404, assigneeId: 7 })).toEqual({
+    q: '404',
+    assigneeId: '7',
+  })
 })
 
 test('API のクエリを作る', () => {
