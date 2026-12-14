@@ -21,7 +21,15 @@ export function TaskListView({
     `/projects/${projectId}${toSearchString({ ...query, page: n > 1 ? n : undefined })}`;
   return (
     <section>
-      <h2 className="mb-2 font-semibold">タスク（{page.total} 件）</h2>
+      <div className="mb-2 flex items-center justify-between">
+        <h2 className="font-semibold">タスク（{page.total} 件）</h2>
+        <Link
+          href={`/projects/${projectId}/tasks/new`}
+          className="text-sm underline"
+        >
+          タスクを作る
+        </Link>
+      </div>
       {page.items.length === 0 ? (
         <p>
           {page.total > 0
