@@ -9,7 +9,7 @@ beforeAll(async () => {
   ctx = await setupTestApp()
   client = createClient('http://localhost:8787', {
     fetch: (input: RequestInfo | URL, init?: RequestInit) =>
-      ctx.app.request(input instanceof URL ? input.href : input, init),
+      ctx.request(input instanceof URL ? input.href : String(input), init),
   })
 })
 afterAll(() => ctx.cleanup())
@@ -35,6 +35,32 @@ describe('型付きクライアント', () => {
       expect(body.error.code).toBe('not_found')
     }
     type Res = InferResponseType<(typeof client.api.tasks)[':taskId']['$get'], 404>
+    expectTypeOf<Res>().toHaveProperty('error')
+  })
+
+  it('未ログインの 401 も型に入っている', async () => {
+    const anonymous = createClient('http://localhost:8787', {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        ctx.app.request(input instanceof URL ? input.href : String(input), init),
+    })
+    const res = await anonymous.api.projects.$get()
+    expect(res.status).toBe(401)
+    type Res = InferResponseType<typeof anonymous.api.projects.$get, 401>
+    expectTypeOf<Res>().toHaveProperty('error')
+  })
+
+  it('SSR のように Cookie ヘッダーを headers で渡せば通る', async () => {
+    const server = createClient('http://localhost:8787', {
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        ctx.app.request(input instanceof URL ? input.href : String(input), init),
+      headers: { Cookie: ctx.cookie },
+    })
+    const res = await server.api.projects.$get()
+    expect(res.status).toBe(200)
+  })
+
+  it('メンバーでない 403 は型に入っている', () => {
+    type Res = InferResponseType<(typeof client.api.tasks)[':taskId']['$patch'], 403>
     expectTypeOf<Res>().toHaveProperty('error')
   })
 

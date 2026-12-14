@@ -1,5 +1,7 @@
 export type ErrorCode =
   | 'bad_request'
+  | 'unauthorized'
+  | 'forbidden'
   | 'validation_failed'
   | 'invalid_reference'
   | 'not_found'
@@ -23,3 +25,6 @@ export const errorBody = (
 ): ErrorBody => ({
   error: issues ? { code, message, issues } : { code, message },
 })
+
+export const notMember = () =>
+  errorBody('forbidden', 'このプロジェクトのメンバーではありません')

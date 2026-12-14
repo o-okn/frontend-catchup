@@ -1,7 +1,7 @@
 import { asc, eq } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { comments, tasks, taskTags, users } from '../db/schema.js'
-import { errorBody } from '../lib/errors.js'
+import { errorBody, notMember } from '../lib/errors.js'
 import { createCommentBody, taskParam, updateTaskBody } from '../lib/schemas.js'
 import { validate } from '../lib/validate.js'
 import { isProjectMember } from '../queries/projects.js'
@@ -16,8 +16,14 @@ const taskNotFound = () => errorBody('not_found', 'タスクが見つかりま�
 
 export const taskRoutes = new Hono<AppEnv>()
   .get('/:taskId', validate('param', taskParam), async (c) => {
+    const db = c.var.db
     const { taskId } = c.req.valid('param')
-    const task = await findTask(c.var.db, taskId)
+    const projectId = await findTaskProjectId(db, taskId)
+    if (projectId === undefined) return c.json(taskNotFound(), 404)
+    if (!(await isProjectMember(db, projectId, c.var.user.id))) {
+      return c.json(notMember(), 403)
+    }
+    const task = await findTask(db, taskId)
     if (!task) return c.json(taskNotFound(), 404)
     return c.json(task, 200)
   })
@@ -30,6 +36,9 @@ export const taskRoutes = new Hono<AppEnv>()
       const { taskId } = c.req.valid('param')
       const projectId = await findTaskProjectId(db, taskId)
       if (projectId === undefined) return c.json(taskNotFound(), 404)
+      if (!(await isProjectMember(db, projectId, c.var.user.id))) {
+        return c.json(notMember(), 403)
+      }
 
       const { tagIds, ...fields } = c.req.valid('json')
       const issues = await checkTaskReferences(db, projectId, {
@@ -65,8 +74,14 @@ export const taskRoutes = new Hono<AppEnv>()
     },
   )
   .delete('/:taskId', validate('param', taskParam), async (c) => {
+    const db = c.var.db
     const { taskId } = c.req.valid('param')
-    const deleted = await c.var.db
+    const projectId = await findTaskProjectId(db, taskId)
+    if (projectId === undefined) return c.json(taskNotFound(), 404)
+    if (!(await isProjectMember(db, projectId, c.var.user.id))) {
+      return c.json(notMember(), 403)
+    }
+    const deleted = await db
       .delete(tasks)
       .where(eq(tasks.id, taskId))
       .returning({ id: tasks.id })
@@ -76,8 +91,10 @@ export const taskRoutes = new Hono<AppEnv>()
   .get('/:taskId/comments', validate('param', taskParam), async (c) => {
     const db = c.var.db
     const { taskId } = c.req.valid('param')
-    if ((await findTaskProjectId(db, taskId)) === undefined) {
-      return c.json(taskNotFound(), 404)
+    const projectId = await findTaskProjectId(db, taskId)
+    if (projectId === undefined) return c.json(taskNotFound(), 404)
+    if (!(await isProjectMember(db, projectId, c.var.user.id))) {
+      return c.json(notMember(), 403)
     }
     const items = await db
       .select({
@@ -103,36 +120,23 @@ export const taskRoutes = new Hono<AppEnv>()
       const projectId = await findTaskProjectId(db, taskId)
       if (projectId === undefined) return c.json(taskNotFound(), 404)
 
-      const input = c.req.valid('json')
-      if (!(await isProjectMember(db, projectId, input.authorId))) {
-        return c.json(
-          errorBody('invalid_reference', '参照先が不正です', [
-            {
-              path: 'authorId',
-              message: 'コメントの投稿者はこのプロジェクトのメンバーから選んでください',
-            },
-          ]),
-          422,
-        )
+      const user = c.var.user
+      if (!(await isProjectMember(db, projectId, user.id))) {
+        return c.json(notMember(), 403)
       }
 
       const [created] = await db
         .insert(comments)
-        .values({ taskId, ...input })
+        .values({ taskId, authorId: user.id, body: c.req.valid('json').body })
         .returning()
       if (!created) throw new Error('コメントを作成できませんでした')
-      const [author] = await db
-        .select({ id: users.id, name: users.name })
-        .from(users)
-        .where(eq(users.id, created.authorId))
-      if (!author) throw new Error('コメントの投稿者を読み出せませんでした')
       return c.json(
         {
           id: created.id,
           taskId: created.taskId,
           body: created.body,
           createdAt: created.createdAt,
-          author,
+          author: { id: user.id, name: user.name },
         },
         201,
       )

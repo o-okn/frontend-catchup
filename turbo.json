@@ -19,7 +19,15 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["PORT", "DATABASE_URL", "API_DELAY_MS", "API_FAILURE_RATE"]
+      "passThroughEnv": [
+        "PORT",
+        "DATABASE_URL",
+        "API_DELAY_MS",
+        "API_FAILURE_RATE",
+        "BETTER_AUTH_URL",
+        "BETTER_AUTH_SECRET",
+        "WEB_ORIGINS"
+      ]
     }
   }
 }
