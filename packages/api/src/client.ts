@@ -17,6 +17,7 @@ export {
 type AppWithGlobalErrors = ApplyGlobalResponse<
   AppType,
   {
+    401: { json: ErrorBody }
     500: { json: ErrorBody }
     503: { json: ErrorBody }
   }

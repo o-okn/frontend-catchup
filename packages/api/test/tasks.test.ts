@@ -27,7 +27,7 @@ beforeEach(async () => {
 afterEach(() => ctx.cleanup())
 
 const list = async (projectId: number, query = '') => {
-  const res = await ctx.app.request(`/api/projects/${projectId}/tasks${query}`)
+  const res = await ctx.request(`/api/projects/${projectId}/tasks${query}`)
   expect(res.status).toBe(200)
   return (await res.json()) as TaskList
 }
@@ -93,7 +93,7 @@ describe('GET /api/projects/:projectId/tasks', () => {
   })
 
   it('不正なクエリは 400', async () => {
-    const res = await ctx.app.request('/api/projects/1/tasks?status=unknown&perPage=1000')
+    const res = await ctx.request('/api/projects/1/tasks?status=unknown&perPage=1000')
     expect(res.status).toBe(400)
     const body = await res.json()
     expect(body.error.code).toBe('bad_request')
@@ -103,14 +103,14 @@ describe('GET /api/projects/:projectId/tasks', () => {
   })
 
   it('ないプロジェクトは 404', async () => {
-    const res = await ctx.app.request('/api/projects/999/tasks')
+    const res = await ctx.request('/api/projects/999/tasks')
     expect(res.status).toBe(404)
   })
 })
 
 describe('POST /api/projects/:projectId/tasks', () => {
   it('作成して 201', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/projects/1/tasks',
       json('POST', {
         title: '  新しいタスク  ',
@@ -130,12 +130,12 @@ describe('POST /api/projects/:projectId/tasks', () => {
       assignee: { id: 'user-ren' },
       tags: [{ id: 1, name: 'API' }],
     })
-    const detail = await ctx.app.request(`/api/tasks/${task.id}`)
+    const detail = await ctx.request(`/api/tasks/${task.id}`)
     expect(detail.status).toBe(200)
   })
 
   it('本文が壊れた JSON なら 400', async () => {
-    const res = await ctx.app.request('/api/projects/1/tasks', {
+    const res = await ctx.request('/api/projects/1/tasks', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{bad',
@@ -144,7 +144,7 @@ describe('POST /api/projects/:projectId/tasks', () => {
   })
 
   it('スキーマに合わなければ 422', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/projects/1/tasks',
       json('POST', { title: '', status: 'later', dueAt: '2027/02/01' }),
     )
@@ -157,7 +157,7 @@ describe('POST /api/projects/:projectId/tasks', () => {
   })
 
   it('メンバーでない担当者・別プロジェクトのタグは 422', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/projects/2/tasks',
       json('POST', { title: 'x', assigneeId: 'user-ren', tagIds: [1] }),
     )
@@ -171,22 +171,22 @@ describe('POST /api/projects/:projectId/tasks', () => {
   })
 
   it('ないプロジェクトは 404', async () => {
-    const res = await ctx.app.request('/api/projects/999/tasks', json('POST', { title: 'x' }))
+    const res = await ctx.request('/api/projects/999/tasks', json('POST', { title: 'x' }))
     expect(res.status).toBe(404)
   })
 })
 
 describe('GET /api/tasks/:taskId', () => {
   it('ないタスクは 404', async () => {
-    const res = await ctx.app.request('/api/tasks/999')
+    const res = await ctx.request('/api/tasks/999')
     expect(res.status).toBe(404)
   })
 })
 
 describe('PATCH /api/tasks/:taskId', () => {
   it('一部の項目だけ更新する', async () => {
-    const before = (await (await ctx.app.request('/api/tasks/1')).json()) as TaskView
-    const res = await ctx.app.request(
+    const before = (await (await ctx.request('/api/tasks/1')).json()) as TaskView
+    const res = await ctx.request(
       '/api/tasks/1',
       json('PATCH', { status: 'doing', assigneeId: null, tagIds: [] }),
     )
@@ -204,12 +204,12 @@ describe('PATCH /api/tasks/:taskId', () => {
   })
 
   it('空の更新は 422', async () => {
-    const res = await ctx.app.request('/api/tasks/1', json('PATCH', {}))
+    const res = await ctx.request('/api/tasks/1', json('PATCH', {}))
     expect(res.status).toBe(422)
   })
 
   it('メンバーでない担当者は 422', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/tasks/17',
       json('PATCH', { assigneeId: 'user-ren' }),
     )
@@ -217,25 +217,25 @@ describe('PATCH /api/tasks/:taskId', () => {
   })
 
   it('ないタスクは 404', async () => {
-    const res = await ctx.app.request('/api/tasks/999', json('PATCH', { title: 'x' }))
+    const res = await ctx.request('/api/tasks/999', json('PATCH', { title: 'x' }))
     expect(res.status).toBe(404)
   })
 })
 
 describe('DELETE /api/tasks/:taskId', () => {
   it('削除して 204、コメントも消える', async () => {
-    const res = await ctx.app.request('/api/tasks/1', { method: 'DELETE' })
+    const res = await ctx.request('/api/tasks/1', { method: 'DELETE' })
     expect(res.status).toBe(204)
-    expect((await ctx.app.request('/api/tasks/1')).status).toBe(404)
-    expect((await ctx.app.request('/api/tasks/1/comments')).status).toBe(404)
-    const again = await ctx.app.request('/api/tasks/1', { method: 'DELETE' })
+    expect((await ctx.request('/api/tasks/1')).status).toBe(404)
+    expect((await ctx.request('/api/tasks/1/comments')).status).toBe(404)
+    const again = await ctx.request('/api/tasks/1', { method: 'DELETE' })
     expect(again.status).toBe(404)
   })
 })
 
 describe('コメント', () => {
   it('一覧は古い順', async () => {
-    const res = await ctx.app.request('/api/tasks/1/comments')
+    const res = await ctx.request('/api/tasks/1/comments')
     expect(res.status).toBe(200)
     const body = await res.json()
     expect(body.items.map((c: { body: string }) => c.body)).toEqual([
@@ -245,35 +245,39 @@ describe('コメント', () => {
   })
 
   it('作成して 201', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/tasks/1/comments',
-      json('POST', { authorId: 'user-ren', body: 'よろしくお願いします' }),
+      json('POST', { body: 'よろしくお願いします' }),
     )
     expect(res.status).toBe(201)
     expect(await res.json()).toMatchObject({
       taskId: 1,
       body: 'よろしくお願いします',
-      author: { id: 'user-ren', name: '鈴木 蓮' },
+      author: { id: 'user-aoi', name: '佐藤 葵' },
     })
   })
 
-  it('空の本文は 422、メンバーでない投稿者も 422', async () => {
-    const empty = await ctx.app.request(
+  it('投稿者は本文ではなくセッションのユーザー', async () => {
+    const res = await ctx.request(
       '/api/tasks/1/comments',
-      json('POST', { authorId: 'user-ren', body: '   ' }),
+      json('POST', { authorId: 'user-ren', body: 'なりすまし' }),
+    )
+    expect(res.status).toBe(201)
+    expect(await res.json()).toMatchObject({ author: { id: 'user-aoi' } })
+  })
+
+  it('空の本文は 422', async () => {
+    const empty = await ctx.request(
+      '/api/tasks/1/comments',
+      json('POST', { body: '   ' }),
     )
     expect(empty.status).toBe(422)
-    const outsider = await ctx.app.request(
-      '/api/tasks/17/comments',
-      json('POST', { authorId: 'user-ren', body: 'こんにちは' }),
-    )
-    expect(outsider.status).toBe(422)
   })
 
   it('ないタスクは 404', async () => {
-    const res = await ctx.app.request(
+    const res = await ctx.request(
       '/api/tasks/999/comments',
-      json('POST', { authorId: 'user-ren', body: 'x' }),
+      json('POST', { body: 'x' }),
     )
     expect(res.status).toBe(404)
   })

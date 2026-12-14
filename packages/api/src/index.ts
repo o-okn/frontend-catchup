@@ -7,6 +7,11 @@ const env = loadEnv()
 const app = createApp({
   db: createDb(env.DATABASE_URL),
   chaos: { delayMs: env.API_DELAY_MS, failureRate: env.API_FAILURE_RATE },
+  auth: {
+    baseURL: env.BETTER_AUTH_URL,
+    secret: env.BETTER_AUTH_SECRET,
+    trustedOrigins: env.WEB_ORIGINS,
+  },
 })
 
 const server = serve(

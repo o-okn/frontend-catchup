@@ -2,8 +2,15 @@ import { and, asc, eq } from 'drizzle-orm'
 import type { Db } from '../db/client.js'
 import { projectMembers, projects, tags, users } from '../db/schema.js'
 
-export const listProjects = async (db: Db) =>
-  db.select().from(projects).orderBy(asc(projects.id))
+export const listProjectsForUser = async (db: Db, userId: string) => {
+  const rows = await db
+    .select({ project: projects })
+    .from(projects)
+    .innerJoin(projectMembers, eq(projectMembers.projectId, projects.id))
+    .where(eq(projectMembers.userId, userId))
+    .orderBy(asc(projects.id))
+  return rows.map((row) => row.project)
+}
 
 export const findProject = async (db: Db, projectId: number) => {
   const [project] = await db
@@ -39,6 +46,16 @@ export const projectExists = async (db: Db, projectId: number) => {
     .from(projects)
     .where(eq(projects.id, projectId))
   return row !== undefined
+}
+
+/** プロジェクトがない・メンバーでない・メンバー の 3 通りを返す */
+export const checkProjectAccess = async (
+  db: Db,
+  projectId: number,
+  userId: string,
+): Promise<'not_found' | 'forbidden' | 'ok'> => {
+  if (!(await projectExists(db, projectId))) return 'not_found'
+  return (await isProjectMember(db, projectId, userId)) ? 'ok' : 'forbidden'
 }
 
 export const isProjectMember = async (

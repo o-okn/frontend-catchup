@@ -1,13 +1,17 @@
+import { hashPassword } from 'better-auth/crypto'
 import { sql } from 'drizzle-orm'
 import type { Db } from './client.js'
 import {
+  accounts,
   comments,
   projectMembers,
   projects,
+  sessions,
   tags,
   tasks,
   taskTags,
   users,
+  verifications,
 } from './schema.js'
 import type { TaskPriority, TaskStatus } from '../lib/constants.js'
 
@@ -16,6 +20,13 @@ export const seedUsers = [
   { id: 'user-ren', name: '鈴木 蓮', email: 'ren@example.com' },
   { id: 'user-yui', name: '高橋 結衣', email: 'yui@example.com' },
 ] as const
+
+/** シードのユーザーは全員このパスワードでログインできる（開発用） */
+export const seedPassword = 'password1234'
+
+// scrypt は意図的に遅いので、同じプロセスでは 1 回だけハッシュする（テストで何度もシードするため）
+let passwordHash: Promise<string> | undefined
+const getPasswordHash = () => (passwordHash ??= hashPassword(seedPassword))
 
 const [aoi, ren, yui] = seedUsers
 
@@ -69,7 +80,11 @@ const mobileTasks: SeedTask[] = [
 ]
 
 export const seed = async (db: Db) => {
+  const password = await getPasswordHash()
   await db.transaction(async (tx) => {
+    await tx.delete(sessions)
+    await tx.delete(verifications)
+    await tx.delete(accounts)
     await tx.delete(comments)
     await tx.delete(taskTags)
     await tx.delete(tags)
@@ -83,6 +98,19 @@ export const seed = async (db: Db) => {
       seedUsers.map((user, i) => ({
         ...user,
         emailVerified: true,
+        createdAt: at(i),
+        updatedAt: at(i),
+      })),
+    )
+    // Better Auth はメールアドレスとパスワードのログインを providerId が credential の
+    // アカウントとして持つ。accountId にはユーザーの id を入れる
+    await tx.insert(accounts).values(
+      seedUsers.map((user, i) => ({
+        id: `account-${user.id}`,
+        userId: user.id,
+        accountId: user.id,
+        providerId: 'credential',
+        password,
         createdAt: at(i),
         updatedAt: at(i),
       })),

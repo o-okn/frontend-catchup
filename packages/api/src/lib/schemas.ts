@@ -47,6 +47,5 @@ export const updateTaskBody = z
   })
 
 export const createCommentBody = z.object({
-  authorId: z.string().min(1),
   body: z.string().trim().min(1).max(5_000),
 })
