@@ -13,7 +13,7 @@
 | `apps/vanilla` | なし（TS + Vite） | 比較の基準。フレームワークが肩代わりしているものを自分で書く |
 | `apps/next` | React + Next.js | サーバー中心。Server Components と Server Actions |
 | `apps/tanstack` | React + TanStack Start | クライアント中心。型安全なルーティングとデータ取得 |
-| `apps/react-router` | React + React Router v7 | loader / action と Web 標準のフォーム |
+| `apps/react-router` | React + React Router v8（framework mode） | loader / action と Web 標準のフォーム |
 | `apps/nuxt` | Vue + Nuxt | リアクティブな値と規約ベースの構成 |
 | `apps/solid` | Solid + SolidStart | シグナル。仮想 DOM なしで細かく更新する |
 | `apps/svelte` | Svelte 5 + SvelteKit | コンパイラ。runes |
@@ -93,3 +93,5 @@ pnpm build
 | `apps/solid` | 3005 |
 | `apps/svelte` | 3006 |
 | `apps/angular` | 3007 |
+
+React の 3 アプリのパッケージ名は `next-app`・`tanstack-app`・`react-router-app`（`pnpm --filter next-app dev` のように使う）。アプリは API の URL を環境変数 `API_URL` で変えられる（既定 `http://localhost:8787`）。
