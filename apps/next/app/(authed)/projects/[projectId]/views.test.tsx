@@ -50,11 +50,41 @@ test("タスクの一覧は詳細へのリンク", () => {
     <TaskListView
       projectId={1}
       page={{ items: [task], page: 1, perPage: 20, total: 1, totalPages: 1 }}
+      query={{}}
     />,
   );
   const link = screen.getByRole("link", { name: task.title });
   expect(link.getAttribute("href")).toBe("/projects/1/tasks/7");
-  expect(screen.getByText("進行中")).toBeDefined();
+  expect(screen.getByText("進行中・高・2026-12-20・佐藤 葵")).toBeDefined();
+  expect(screen.queryByRole("navigation")).toBeNull();
+});
+
+test("ページ送りは絞り込みを残してページだけを変える", () => {
+  render(
+    <TaskListView
+      projectId={1}
+      page={{ items: [task], page: 2, perPage: 10, total: 25, totalPages: 3 }}
+      query={{ status: "doing", q: "画面", page: 2 }}
+    />,
+  );
+  expect(screen.getByRole("link", { name: "前へ" }).getAttribute("href")).toBe(
+    "/projects/1?status=doing&q=%E7%94%BB%E9%9D%A2",
+  );
+  expect(screen.getByRole("link", { name: "次へ" }).getAttribute("href")).toBe(
+    "/projects/1?status=doing&q=%E7%94%BB%E9%9D%A2&page=3",
+  );
+  expect(screen.getByText("2 / 3 ページ")).toBeDefined();
+});
+
+test("絞り込みで 0 件なら、そう出す", () => {
+  render(
+    <TaskListView
+      projectId={1}
+      page={{ items: [], page: 1, perPage: 10, total: 0, totalPages: 0 }}
+      query={{ status: "done" }}
+    />,
+  );
+  expect(screen.getByText("条件に合うタスクはありません")).toBeDefined();
 });
 
 test("タスクの詳細とコメント", () => {

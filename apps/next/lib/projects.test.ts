@@ -65,3 +65,18 @@ test("それ以外の失敗は例外（error.tsx が受ける）", async () => {
     "タスクを読み込めませんでした（503）",
   );
 });
+
+test("絞り込みをクエリにして API に渡す", async () => {
+  fetchMock.mockResolvedValue(
+    json({ items: [], page: 2, perPage: 10, total: 0, totalPages: 0 }),
+  );
+  await getTasks(1, { status: "todo", q: "画面", page: 2 });
+  const url = new URL(String(fetchMock.mock.calls[0][0]));
+  expect(url.pathname).toBe("/api/projects/1/tasks");
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    status: "todo",
+    q: "画面",
+    page: "2",
+    perPage: "10",
+  });
+});

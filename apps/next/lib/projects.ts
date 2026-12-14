@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { apiUrl } from "./api";
 import { requestCookie } from "./session";
+import { type TaskQuery, toApiQuery } from "./task-query";
 
 // URL の `[projectId]` などは文字列。正の整数でなければ、API を呼ばずに 404 にする
 export function parseId(value: string): number | null {
@@ -34,12 +35,12 @@ export const getProject = cache(async (projectId: number) => {
   return res.json();
 });
 
-export async function getTasks(projectId: number) {
+export async function getTasks(projectId: number, query: TaskQuery = {}) {
   const res = await (
     await client()
   ).api.projects[":projectId"].tasks.$get({
     param: { projectId: String(projectId) },
-    query: {},
+    query: toApiQuery(query),
   });
   if (res.status !== 200) fail(res, "タスク");
   return res.json();
