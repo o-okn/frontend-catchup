@@ -181,7 +181,7 @@ API は遅らせず、`node e2e/rendering/inspect-html.mjs` の結果。タイ�
 
 - JS なしの結果は [07 章](07-data-fetching.md#違いと理由)の「JS なし」の行と同じ（Next.js だけが見えない）。Next.js は一覧が HTML に入っているのに見えない。`loading.tsx`（`<Suspense>`）の中身は `<div hidden>` に入って届き、それを「読み込み中…」と入れ替えるのが JS のため。レイアウトのプロジェクトのヘッダーも `<Suspense>` の中なので、同じく見えない
 - ハイドレーションのときに一覧を取り直すアプリはない。7 つとも上の表の `<script>` のデータを使う（07 章で 4 つについて確かめたことを、React の 3 つでも確かめた）。Angular の `get-session` は転送キャッシュに入らないガードの呼び出し（[05 章](05-login.md#angular)）
-- JS の量は React の 3 つと Angular が多く、Solid・Svelte が少ない。仮想 DOM のランタイムを持つか（React・Vue）、コンパイラが部品ごとの DOM の操作に変えるか（Solid・Svelte）の違い（[09 章](09-reactivity.md)）。数字は展開後で、圧縮後の比較とビルドの話は「ビルドとパフォーマンス」の章で扱う
+- JS の量は React の 3 つと Angular が多く、Solid・Svelte が少ない。仮想 DOM のランタイムを持つか（React・Vue）、コンパイラが部品ごとの DOM の操作に変えるか（Solid・Svelte）の違い（[09 章](09-reactivity.md)）。数字は展開後で、圧縮後の比較とビルドの話は [13 章](13-build-and-performance.md)
 
 ## 観察 3: API が遅いとき（ストリーミング）
 
