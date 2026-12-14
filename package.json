@@ -13,7 +13,8 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "db:migrate": "pnpm --filter api db:migrate",
-    "db:seed": "pnpm --filter api db:seed"
+    "db:seed": "pnpm --filter api db:seed",
+    "e2e": "pnpm --filter e2e test:e2e"
   },
   "devDependencies": {
     "turbo": "^2.11.14"

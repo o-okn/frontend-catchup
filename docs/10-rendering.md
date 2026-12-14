@@ -31,7 +31,7 @@
 `pnpm build` の後、API（`:8787`）と 8 つのアプリを本番のサーバーで立てた（ポートは README。Angular の SSR のサーバーは `NG_ALLOWED_HOSTS=localhost` が要る。[09 章](09-reactivity.md#動かして確かめる)）。
 
 - **サーバーが返す HTML**: [e2e/rendering/inspect-html.mjs](../e2e/rendering/inspect-html.mjs)。依存なしの Node のスクリプトで、API にログインして Cookie を取り、各アプリのページを `fetch` で取る。本文のかたまりが届いた時刻、タスクのタイトルが「マークアップ」と「`<script>` の中」のどちらに入っているか、ハイドレーションのデータの `<script>` の大きさを出す。圧縮はさせない（`Accept-Encoding: identity`。`vite preview` の圧縮が本文をためてしまい、ストリーミングが見えなくなるため）
-- **ブラウザでの観察**: worktree の外のスクリプトで、既存の playwright-core と Chromium（headless shell）を使った（`@playwright/test` は #16 で入る）。JS を切ったコンテキストで開いて見えるタイトルの数、JS ありで開いて `networkidle` までに読んだ JS（展開後の大きさ）と、出たデータのリクエスト
+- **ブラウザでの観察**: worktree の外のスクリプトで、既存の playwright-core と Chromium（headless shell）を使った（`@playwright/test` はこの後の [11 章](11-testing.md) で入った）。JS を切ったコンテキストで開いて見えるタイトルの数、JS ありで開いて `networkidle` までに読んだ JS（展開後の大きさ）と、出たデータのリクエスト
 - **遅い API**: すべてを遅らせるのは API の `API_DELAY_MS=1000`。一部だけを遅らせるのは [e2e/rendering/slow-api-proxy.mjs](../e2e/rendering/slow-api-proxy.mjs)（依存なしの中継。パスが正規表現に合うものだけ遅らせる）で、アプリのサーバーの API の URL をこちらに向けた
 
 ## 方式ごとの図: サーバーで何が動き、何が送られ、ブラウザで何が動くか
@@ -234,7 +234,7 @@ MARKERS="トップページのワイヤーフレームを作る,着手しまし�
 
 ## 観察 4: 1 つのページを SSR から CSR に切り替える
 
-一覧のページだけを CSR にする設定を、**一時的に**入れてビルドし直して観察し、元に戻した（アプリの本体の挙動は変えていない。#16 の E2E が今の挙動に依存する）。設定の書き方はインストール済みの版の型定義と公式ドキュメントで確かめた。
+一覧のページだけを CSR にする設定を、**一時的に**入れてビルドし直して観察し、元に戻した（アプリの本体の挙動は変えていない。[11 章](11-testing.md)の E2E が今の挙動に依存する）。設定の書き方はインストール済みの版の型定義と公式ドキュメントで確かめた。
 
 | アプリ | 一時的に入れた設定 | HTML | JS なし | ブラウザが取るデータ |
 | --- | --- | --- | --- | --- |
@@ -430,7 +430,7 @@ SHOW_CHUNKS=1 node e2e/rendering/inspect-html.mjs next solid   # 本文のかた
 
 - JS を切った表示は、ブラウザの開発者ツールの「JavaScript を無効にする」（Chrome は Command Menu の Disable JavaScript）で同じものが見える
 - ハイドレーションのデータは、ページのソースを開いて上の表の `<script>`（`__NUXT_DATA__`・`ng-state` など）を探す
-- ブラウザの観察（JS の量、ハイドレーションのリクエスト）は Playwright で取った。#16 で `@playwright/test` が入ったら `e2e/` に移せる
+- ブラウザの観察（JS の量、ハイドレーションのリクエスト）は Playwright で取った。そのスクリプトはリポジトリに入れていない（`e2e/` に `@playwright/test` が入ったので移せる。[11 章](11-testing.md)）
 
 ## 読むファイル
 

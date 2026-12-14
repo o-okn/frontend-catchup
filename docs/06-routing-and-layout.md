@@ -743,7 +743,7 @@ React の 3 つは、この遷移の時間は測っていない。Next.js は本
 - `<Link>` はルーターの中でしか描けないので、TanStack は `createRouter` + `createMemoryHistory`、React Router は `createRoutesStub` で包んで描いている。Next.js の `<Link>` はルーターなしでも描ける
 - `@solidjs/testing-library` の `location` オプションは、Solid Router 1.0 では子をルートとして渡さないので使えず（`<A>` が「Route の中でしか使えない」と投げる）、`MemoryRouter` + `<Route path="*">` で包む関数を書いた
 - Nuxt のページのテストでは、`route` に渡した URL への遷移で、ページのミドルウェア（`auth`）も動く。`/api/session` も `registerEndpoint` で差し替える
-- ローディングとエラーの見え方（上の表）は、ブラウザ（Playwright の Chromium）で `API_DELAY_MS`・`API_FAILURE_RATE` を付けた API を相手に確かめた。E2E のテストとしては [#16](https://github.com/o-okn/frontend-catchup/issues/16) で入れる
+- ローディングとエラーの見え方（上の表）は、ブラウザ（Playwright の Chromium）で `API_DELAY_MS`・`API_FAILURE_RATE` を付けた API を相手に確かめた。E2E のテストは [11 章](11-testing.md)（ログインからログアウトまでのシナリオ。ローディングとエラーの見え方は E2E にしていない）
 
 ## 読むファイル
 

@@ -571,7 +571,7 @@ API は、ログインから 1 日以上たったセッションを使うと、�
 
 ## テスト
 
-ルートの `pnpm -r test` で流れる。API は呼ばず、`fetch` を差し替えて（React の 3 つ・SolidStart・SvelteKit は Vitest の `vi.stubGlobal`、Nuxt は `registerEndpoint`、Angular は `HttpTestingController`）、「API に何を送ったか（Cookie・Origin）」と「ブラウザに何を返したか（リダイレクト先・`Set-Cookie`）」を確かめる。本物の API とブラウザを通したシナリオは、[#16](https://github.com/o-okn/frontend-catchup/issues/16) の E2E で全アプリに流す。
+ルートの `pnpm -r test` で流れる。API は呼ばず、`fetch` を差し替えて（React の 3 つ・SolidStart・SvelteKit は Vitest の `vi.stubGlobal`、Nuxt は `registerEndpoint`、Angular は `HttpTestingController`）、「API に何を送ったか（Cookie・Origin）」と「ブラウザに何を返したか（リダイレクト先・`Set-Cookie`）」を確かめる。本物の API とブラウザを通したシナリオは、E2E で全アプリに流す（[11 章](11-testing.md)）。
 
 | | 未ログインならリダイレクト | ログイン | ログアウト |
 | --- | --- | --- | --- |
