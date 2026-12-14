@@ -65,6 +65,21 @@ React の 3 つは同じ React のコンポーネントを置いたので、1 �
 | 無駄を減らす | `memo`・`useMemo`・`useCallback` を揃えて手で（React Compiler は入れていない） | 自動 | 自動 | 自動 | 自動（OnPush が既定） | [09](09-reactivity.md#reactnextjstanstack-startreact-router) |
 | 追跡の落とし穴 | 書き換えると変わったことに気づかない（参照で比べる） | `reactive` を分割代入すると切れる | props を分割代入すると切れる | `$state` を関数の外に取り出すと切れる | 配列を書き換えると気づかない（`===` で比べる） | [09](09-reactivity.md#なぜ-react-だけが違うのか) |
 
+## スタイル
+
+本体の画面はどれも Tailwind CSS。下は実験のページ `/lab/styling` で、各フレームワークの標準のやり方で書いたもの。
+
+| | Next.js | TanStack Start | React Router | Nuxt | SolidStart | SvelteKit | Angular | 章 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 部品の CSS | CSS Modules（`*.module.css`） | CSS Modules | CSS Modules | `<style scoped>` | CSS Modules | `<style>`（既定でスコープ） | `styles`・`styleUrl`（既定は Emulated） | [14](14-styling.md#各フレームワークではこう) |
+| スコープの作り方 | クラス名を変える（`sZ12Ta_title`） | クラス名を変える（`_title_zdf3d_12`） | 同じ | 属性を足す（`.title[data-v-…]`） | クラス名を変える | クラスを足す（`.title.svelte-…`） | 属性を足す（`[_ngcontent-…]`）。`ShadowDom`・`None` も選べる | [14](14-styling.md#スコープの-4-つの作り方) |
+| 状態でクラスを切り替える | `className={… styles.selected}` | 同じ | 同じ | `:class="{ selected }"` | `classList={{ [styles.selected]: … }}` | `class={['card', { selected }]}`（古くは `class:`） | `[class.selected]` | [14](14-styling.md#状態でクラスとスタイルを切り替える) |
+| 値をスタイルに当てる | `style={{ borderColor }}` | 同じ | 同じ | CSS の中で `v-bind(…)`（CSS 変数になる） | `style={{ "border-color": … }}` | `style:border-color={…}` | `[style.border-color]` | [14](14-styling.md#状態でクラスとスタイルを切り替える) |
+| 子の要素に届かせる | `:global(.meta)` | 同じ | 同じ | `:deep(.meta)` | `:global(.meta)` | `:global(.meta)` | CSS のカスタムプロパティ（`::ng-deep` は非推奨） | [14](14-styling.md#各フレームワークではこう) |
+| グローバルの CSS | `app/` のどこからでも import（ルートを移っても外れない） | ルートの `head` に `?url`、または部品から import | ルートの `links` に `?url`、または import | スコープなしの `<style>`、`nuxt.config` の `css` | import | `:global(…)` | `src/styles.css` | [14](14-styling.md#各フレームワークではこう) |
+| グローバルと同じ要素で勝つのは | 読まれた順（このアプリは部品） | 読まれた順（このアプリはグローバル） | 読まれた順（このアプリはグローバル） | 部品（詳細度） | 読まれた順（このアプリは部品） | 部品（詳細度） | 部品（詳細度） | [14](14-styling.md#同じ要素にグローバルとコンポーネントが当たったら) |
+| SSR での届き方 | ルートごとの `<link>` | ルートごとの `<link>` | ルートごとの `<link>` | `<style>` で埋め込む | ルートごとの `<link>` | ページごとの `<link>` | `<style>` で埋め込む（ShadowDom の CSS は届かない） | [14](14-styling.md#ssr-で-css-がどう届くか) |
+
 ## テストとチェック
 
 | | Next.js | TanStack Start | React Router | Nuxt | SolidStart | SvelteKit | Angular | 章 |

@@ -24,7 +24,7 @@
 
 - **React Router は v8。** v7 の framework mode の続きで、v7 で `future.v8_*` のフラグだった変更（ミドルウェアなど）が既定になった。ルートモジュールの書き方は v7 と同じ（[docs/03](docs/03-react-meta-frameworks.md#create-コマンド)）
 - フロントエンドの版はどれも、各公式の create コマンドが入れたもの。作ったときのコマンドは [docs/03](docs/03-react-meta-frameworks.md#create-コマンド)・[docs/04](docs/04-other-meta-frameworks.md#create-コマンド)（vanilla は `create-vite` の雛形。[docs/01](docs/01-what-frameworks-solve.md)）。`packages/api` は create コマンドを使わずに組んだ（[docs/00](docs/00-overview.md#技術の選び方)）。Vite を使うアプリはどれも Vite 8（Rolldown）
-- `apps/vanilla` は、ログイン・プロジェクトの一覧・タスクの一覧（絞り込み）・タスクの作成まで。タスクの詳細・編集・ステータス・コメントの画面はない（[docs/01](docs/01-what-frameworks-solve.md)）。ほかに 09 章の実験のページ（`/lab/reactivity`）がある
+- `apps/vanilla` は、ログイン・プロジェクトの一覧・タスクの一覧（絞り込み）・タスクの作成まで。タスクの詳細・編集・ステータス・コメントの画面はない（[docs/01](docs/01-what-frameworks-solve.md)）。ほかに 09 章・14 章の実験のページ（`/lab/reactivity`・`/lab/styling`）がある
 - `apps/` の下の各アプリの `README.md`（vanilla にはない）は create コマンドが置いたもののまま。動かし方はこの README に従う
 
 ## 構成
@@ -32,7 +32,7 @@
 ```
 apps/           フロントエンド（アプリごとに 1 つ）
 packages/api    API サーバー（Hono + Drizzle + SQLite）と型付きクライアント
-e2e/            すべてのアプリに同じシナリオを流す Playwright のテスト（e2e/perf/ に計測のスクリプト）
+e2e/            すべてのアプリに同じシナリオを流す Playwright のテスト（e2e/perf/ に計測、e2e/styling/ に観察のスクリプト）
 docs/           機能ごとの見比べノート
 ```
 
@@ -54,6 +54,7 @@ pnpm workspace と Turborepo のモノレポ。仕組みは [docs/00](docs/00-ov
 | テスト | コンポーネントのテスト、E2E | [11](docs/11-testing.md) |
 | デプロイ先 | アダプター（Nitro、SvelteKit の adapter など）と Vercel | [12](docs/12-deploy-targets.md) |
 | ビルドとパフォーマンス | Vite・Turbopack・Rolldown、バンドルサイズ、Lighthouse | [13](docs/13-build-and-performance.md) |
+| スタイリング | スコープ（CSS Modules・scoped・Shadow DOM）、SSR での CSS の届け方 | [14](docs/14-styling.md) |
 
 進め方は GitHub の issue を参照。
 
@@ -139,6 +140,15 @@ pnpm perf                # JS の量と Lighthouse（pnpm perf js-size・pnpm pe
 ```
 
 React Router のページは雛形のまま Google Fonts を読むので、`pnpm perf` は Google Fonts（fonts.googleapis.com・fonts.gstatic.com）に通信する（外部への通信はこれだけ）。
+
+### 観察（スタイル）
+
+`/lab/styling` の生成されたセレクタと、SSR での CSS の届き方を表で出す（[docs/14-styling.md](docs/14-styling.md)）。E2E と同じく本番のビルドと API を立てる。
+
+```sh
+pnpm build
+pnpm --filter e2e styling
+```
 
 ### スキーマを変えたら
 
