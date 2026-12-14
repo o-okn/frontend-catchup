@@ -165,6 +165,29 @@ vanilla（#3）には、タスクの詳細・ステータスの変更・コメ�
 - **E2E はどれにも同じ形で効く**。テストはロールと名前しか見ないので、フレームワークの違いがテストに出ない。違いが出たのは「どの画面があるか」（vanilla）と「ラベルの文言」（vanilla）だけで、それは 08 章で文言と aria を揃えた結果。揃えていなければ、設定の差はもっと大きくなっていた
 - **Go で言うと**: 単体のテストは `httptest.NewRecorder()` でハンドラを直接呼ぶテスト、E2E は `docker compose up` した上で外から叩く結合テスト。React Router・SvelteKit のサーバー側は `http.HandlerFunc` と同じ形なので前者が素直に書ける。Next.js の Server Action は「ハンドラの中で `context` からリクエストを取り出す」作りなので、その `context` を偽物にする必要がある
 
+## lint が見ているもの
+
+`pnpm lint`（CI の `check` ジョブでも流す）は 10 のパッケージ全部で ESLint を流す。型の誤りは `typecheck` が見るので、lint が見るのは「型は合っているが書き方が危ない・古い」もの。設定は共通にせず、各パッケージに置いた。
+
+| パッケージ | `lint` | 設定の出どころ | 主に見ているもの |
+| --- | --- | --- | --- |
+| `packages/api`・vanilla・`e2e` | `eslint .` | 公式の勧めがないので、typescript-eslint の Getting Started のまま（`@eslint/js` と `tseslint.configs.recommended`）。`e2e` の `.mjs` だけ Node のグローバル（`globals`） | 使っていない変数、`any`、空のパターンなど JS と TS の基本 |
+| Next.js | `eslint` | create コマンド（`eslint-config-next` の `core-web-vitals`・`typescript`） | React の hooks の規則、`<img>` や `<a>` の代わりに `next/image`・`next/link`、a11y |
+| TanStack Start | `eslint` | create コマンド（`@tanstack/eslint-config`。create コマンドが切ったルールのまま） | TS の基本と import の書き方 |
+| React Router | `eslint .` | 公式の勧めがないので、typescript-eslint のまま + `eslint-plugin-react-hooks` の `recommended` | hooks の規則（呼ぶ順、依存の配列）、React Compiler の前提（effect の中で同期に `setState` しない など） |
+| Nuxt | `eslint .` | `@nuxt/eslint`（create コマンドで選んだモジュール。`.nuxt/eslint.config.mjs` を生成する） | Vue の SFC の書き方（`eslint-plugin-vue`）と TS |
+| SolidStart | `eslint .` | 公式の勧めがないので、typescript-eslint のまま | TS の基本 |
+| SvelteKit | `prettier --check . && eslint .` | create コマンドの `sv add eslint`（型情報を使う `recommendedTypeChecked`） | `.svelte` の書き方（`eslint-plugin-svelte`）と、型を使う TS の規則（`await` し忘れた Promise など） |
+| Angular | `ng lint && prettier --check .` | `ng add angular-eslint --skip-confirmation --skip-install`（`angular.json` に `lint` を足し、`eslint.config.js` を置く） | Angular の書き方（セレクターの接頭辞、`output` に DOM のイベント名を使わない など）とテンプレートの a11y |
+
+- **React Router**: hooks の規則のうち `set-state-in-effect` が、コメントのフォーム（送り始めたら数を 1 増やす）に掛かった。前の描画の `fetcher.state` を state に持って、描画の中で比べて数える形（React のドキュメント「You Might Not Need an Effect」の「props が変わったときに state を調整する」）に直した。DOM を空にする `reset()` は effect に残した
+  - 雛形の `meta({}: Route.MetaArgs)` は `no-empty-pattern`（空の分割代入）に掛かるので、引数を取らない `meta()` にした
+- **`packages/api`**: [src/client.ts](../packages/api/src/client.ts) の `const client = hc<...>('')` は、Hono のドキュメントの「型を取るためだけの値」の書き方で、`no-unused-vars` に掛かる（型の位置でしか使わない）。書き方は Hono のドキュメントのまま残し、その行だけ `eslint-disable-next-line` にした
+- **SolidStart**: `no-unassigned-vars` を `.tsx` で切った。`let form; <form ref={form}>` は Solid のコンパイラが代入に書き換えるが、ESLint はコンパイル前のコードを見るので「代入されない変数」に見える。Solid に固有の書き方を lint が知らない例
+- **Angular**: 行の部品は `<li app-lab-task-row>`（`<ul>` の直下に `<li>` を置くための属性のセレクター）なので、`component-selector` に属性も許した。`output` の名前 `toggle` は DOM の `toggle` イベントと同じなので `toggled` にした。`ng add` の設定は typescript-eslint の `stylistic` も入れるので、オブジェクトの形の `type` を `interface` にした（`--fix` のまま）
+- **TypeScript 7 と typescript-eslint**: typescript-eslint は TypeScript のコンパイラの API で TS を読む。TypeScript 7（Go で書き直した版、`packages/api`・vanilla が使う）はまだ JS の API を持たないので、TypeScript のブログ（Announcing TypeScript 7.0）の勧めどおり、`typescript` を `@typescript/typescript6` の別名にし、TypeScript 7 は `@typescript/native` の別名で入れた。`tsc` は TypeScript 7、`typescript` を import する道具（typescript-eslint）は 6.0 の API を読む。`e2e` も同じにした
+- `e2e` は `typecheck`（`tsc`）も足した。ルートの `tsconfig.base.json` を継ぐ
+
 ## 動かして確かめる
 
 ```sh
@@ -187,4 +210,5 @@ pnpm e2e --ui                                        # Playwright の UI で 1 �
 - [e2e/playwright.config.ts](../e2e/playwright.config.ts) — `webServer` とプロジェクト
 - [e2e/scripts/reset-db.mjs](../e2e/scripts/reset-db.mjs) — E2E 用の DB を作り直す
 - [.github/workflows/ci.yml](../.github/workflows/ci.yml) — `e2e` ジョブ
+- lint の設定: [packages/api](../packages/api/eslint.config.mjs)・[vanilla](../apps/vanilla/eslint.config.mjs)・[React Router](../apps/react-router/eslint.config.mjs)・[SolidStart](../apps/solid/eslint.config.mjs)・[Angular](../apps/angular/eslint.config.js)・[e2e](../e2e/eslint.config.mjs)
 - 各アプリのテスト: [01 章](01-what-frameworks-solve.md#テスト)（vanilla）、[03 章](03-react-meta-frameworks.md#テスト)・[04 章](04-other-meta-frameworks.md#テスト)（道具）、[05 章](05-login.md#テスト)〜[08 章](08-forms-and-mutations.md#テスト)（機能ごと）

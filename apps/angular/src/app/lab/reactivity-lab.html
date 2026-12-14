@@ -31,7 +31,7 @@
       <li
         app-lab-task-row
         [task]="task"
-        (toggle)="run('タスク ' + $event + ' の切り替え', () => toggle($event))"
+        (toggled)="run('タスク ' + $event + ' の切り替え', () => toggle($event))"
       ></li>
     }
   </ul>

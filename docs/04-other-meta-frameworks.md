@@ -47,11 +47,11 @@ API はログインが要る。この章を書いたときは、アプリのサ�
 | | `typecheck` | `lint` | `test` |
 | --- | --- | --- | --- |
 | Nuxt | `nuxt typecheck`（中身は `vue-tsc`） | `eslint .`（`@nuxt/eslint`） | `vitest run`（`@nuxt/test-utils`） |
-| SolidStart | `tsc` | なし（create コマンドが linter を入れない。表示するだけ） | `vitest run` |
+| SolidStart | `tsc` | `eslint .`（create コマンドが linter を入れないので、ESLint + typescript-eslint を足した） | `vitest run` |
 | SvelteKit | `svelte-kit sync && svelte-check` | `prettier --check . && eslint .`（create コマンドのまま） | `vitest run` |
-| Angular | `ngc -p tsconfig.app.json --noEmit`（`.spec` も） | `prettier --check .`（`ng new` が入れた Prettier の設定） | `ng test --watch=false` |
+| Angular | `ngc -p tsconfig.app.json --noEmit`（`.spec` も） | `ng lint && prettier --check .`（`ng add angular-eslint` と、`ng new` が入れた Prettier の設定） | `ng test --watch=false` |
 
-`.vue`・`.svelte`・Angular のテンプレートは `tsc` だけでは型を確かめられない。それぞれ専用の道具（`vue-tsc`・`svelte-check`・Angular のコンパイラ `ngc`）が要る点が、`.tsx` で済む React・Solid との違い。Angular の公式の lint は `ng add angular-eslint` で足すもので、`ng new` は入れない。
+`.vue`・`.svelte`・Angular のテンプレートは `tsc` だけでは型を確かめられない。それぞれ専用の道具（`vue-tsc`・`svelte-check`・Angular のコンパイラ `ngc`）が要る点が、`.tsx` で済む React・Solid との違い。Angular の公式の lint は `ng add angular-eslint` で足すもので、`ng new` は入れない（足したときのことは [11 章](11-testing.md#lint-が見ているもの)）。
 
 ## ディレクトリ構成
 

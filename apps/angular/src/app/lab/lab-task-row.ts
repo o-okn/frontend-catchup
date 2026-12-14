@@ -6,14 +6,14 @@ import { count, type LabTask } from './lab-counts';
   selector: 'li[app-lab-task-row]',
   template: `
     <label>
-      <input type="checkbox" [checked]="checked()" (change)="toggle.emit(task().id)" />
+      <input type="checkbox" [checked]="checked()" (change)="toggled.emit(task().id)" />
       {{ task().title }}
     </label>
   `,
 })
 export class LabTaskRow {
   readonly task = input.required<LabTask>();
-  readonly toggle = output<number>();
+  readonly toggled = output<number>();
 
   // テンプレートの式。この行のビューを確かめ直すたびに呼ばれる
   protected checked(): boolean {

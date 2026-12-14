@@ -23,7 +23,7 @@ export const signInCookies = async (appPort: number) => {
   })
   if (!res.ok) throw new Error(`ログインに失敗: ${res.status}`)
   return res.headers.getSetCookie().map((c) => {
-    const pair = c.split(';')[0]
+    const pair = c.split(';')[0] ?? ''
     const i = pair.indexOf('=')
     return { name: pair.slice(0, i), value: pair.slice(i + 1), domain: 'localhost', path: '/' }
   })

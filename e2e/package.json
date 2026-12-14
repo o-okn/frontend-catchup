@@ -5,10 +5,19 @@
   "scripts": {
     "test:e2e": "playwright test",
     "perf": "playwright test -c perf.config.ts",
-    "perf:build": "node perf/measure-build.mjs"
+    "perf:build": "node perf/measure-build.mjs",
+    "typecheck": "tsc",
+    "lint": "eslint ."
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.66.0",
-    "lighthouse": "^13.8.0"
+    "@types/node": "^24.19.5",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "lighthouse": "^13.8.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "typescript-eslint": "^8.75.0"
   }
 }

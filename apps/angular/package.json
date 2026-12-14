@@ -9,7 +9,7 @@
     "test": "ng test --watch=false",
     "serve:ssr:angular": "node dist/angular/server/server.mjs",
     "dev": "ng serve --port 3007",
-    "lint": "prettier --check .",
+    "lint": "ng lint && prettier --check .",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && ngc -p tsconfig.spec.json --noEmit"
   },
   "private": true,
@@ -28,19 +28,24 @@
     "tslib": "^2.3.0"
   },
   "devDependencies": {
+    "@angular-eslint/builder": "22.8.0",
     "@angular/build": "^22.3.1",
     "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^22.3.0",
+    "@eslint/js": "^10.0.1",
     "@tailwindcss/postcss": "^4.1.12",
     "@testing-library/angular": "^19.7.0",
     "@testing-library/dom": "^10.4.2",
     "@types/express": "^5.0.1",
     "@types/node": "^22.12.0",
+    "angular-eslint": "22.8.0",
+    "eslint": "^10.14.0",
     "jsdom": "^31.0.0",
     "postcss": "^8.5.3",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.1.12",
     "typescript": "~6.0.2",
+    "typescript-eslint": "8.72.2",
     "vitest": "^5.0.0"
   }
 }

@@ -59,12 +59,12 @@ export function toFieldErrors(issues: Issue[] = []) {
   return { fieldErrors, others };
 }
 
-export type SaveFailure = {
+export interface SaveFailure {
   // 401 はログイン画面へ送る（呼ぶ側で）
   unauthorized: boolean;
   message: string;
   fieldErrors: Partial<Record<TaskField, string>>;
-};
+}
 
 // 書き込みの失敗（HttpClient が投げた HttpErrorResponse）を、フォームに出す形にする
 export function toSaveFailure(error: unknown): SaveFailure {

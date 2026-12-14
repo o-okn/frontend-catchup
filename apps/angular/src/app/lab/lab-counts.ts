@@ -1,6 +1,10 @@
 // /lab/reactivity（docs/09-reactivity.md）の数え役。
 // 直前の操作で何が何回動いたか。signal にすると数えること自体が変更検知を起こすので、ただのオブジェクトにする
-export type LabTask = { id: number; title: string; done: boolean };
+export interface LabTask {
+  id: number;
+  title: string;
+  done: boolean;
+}
 
 export const initialTasks = (): LabTask[] =>
   Array.from({ length: 100 }, (_, i) => ({

@@ -36,7 +36,7 @@
 
 - パッケージ名を `next-app`・`tanstack-app`・`react-router-app` にした。create コマンドはディレクトリ名（`next`・`react-router`）をそのまま名前にするが、npm のパッケージ `next`・`react-router` と同じ名前だと `pnpm --filter next` がどちらを指すか紛らわしい
 - create コマンドが置いた `pnpm-workspace.yaml`（Next.js と TanStack）と `.npmrc`（TanStack）を消し、ビルドスクリプトの許可（`allowBuilds`）はルートの [pnpm-workspace.yaml](../pnpm-workspace.yaml) にまとめた。入れ子の `pnpm-workspace.yaml` があると、pnpm はそこを別のワークスペースとして扱う
-- `dev` のポートを 3001・3002・3003 に固定し、`typecheck`・`test` を足した。React Router は linter を入れないので、`lint` は「ない」と表示するだけ（型の確認は `typecheck` の `react-router typegen && tsc`）
+- `dev` のポートを 3001・3002・3003 に固定し、`typecheck`・`test` を足した。React Router は linter を入れないので、あとで ESLint + typescript-eslint + `eslint-plugin-react-hooks` を足した（[11 章](11-testing.md#lint-が見ているもの)）
 - `api`（`workspace:*`）を依存に足した
 
 ## ディレクトリ構成
@@ -65,7 +65,7 @@ apps/next/                         apps/tanstack/                     apps/react
 | HTML の枠 | [app/layout.tsx](../apps/next/app/layout.tsx)（`<html>` を返すコンポーネント） | [src/routes/\_\_root.tsx](../apps/tanstack/src/routes/__root.tsx)（`shellComponent`） | [app/root.tsx](../apps/react-router/app/root.tsx)（`Layout` を export） |
 | `build` の出力 | `.next/` | `dist/` | `build/` |
 | 生成される型 | `next typegen` → `.next/types` | Vite のプラグインが `src/routeTree.gen.ts` を書く | `react-router typegen` → `.react-router/types`（`./+types/home` で読む） |
-| lint | ESLint（`eslint-config-next`） | ESLint（`@tanstack/eslint-config`）+ Prettier | なし |
+| lint | ESLint（`eslint-config-next`） | ESLint（`@tanstack/eslint-config`）+ Prettier | create コマンドは入れない（あとで ESLint を足した） |
 
 Next.js 16.5 の create コマンドは、[next.config.ts](../apps/next/next.config.ts) で **`cacheComponents: true`** と `partialPrefetching: true` を有効にした状態で作る。これが既定なのが、いまの Next.js を理解する鍵になる（後述）。また、コーディングエージェント向けの `AGENTS.md`（「この Next.js は学習データのものと違う。`node_modules/next/dist/docs/` を読め」）も置く。`next dev` が書き戻すので消さずにコミットしている。
 

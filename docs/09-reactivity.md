@@ -334,7 +334,7 @@ export class ReactivityLab {
 
 ```html
 @for (task of tasks(); track task.id) {
-  <li app-lab-task-row [task]="task" (toggle)="..."></li>
+  <li app-lab-task-row [task]="task" (toggled)="..."></li>
 }
 ```
 
