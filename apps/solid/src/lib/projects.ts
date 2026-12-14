@@ -1,16 +1,14 @@
-import { query } from "@solidjs/router";
+import { query, redirect } from "@solidjs/router";
 import { createClient } from "api/client";
-import { getRequestEvent } from "solid-js/web";
-import { devSessionCookie } from "./dev-session";
+import { apiUrl, loginUrl, requestCookie } from "./server/session";
 
-export const getProjects = query(async () => {
+export const getProjects = query(async (path: string) => {
   "use server";
-  const apiUrl = process.env.API_URL ?? "http://localhost:8787";
-  const origin = new URL(getRequestEvent()!.request.url).origin;
-  const client = createClient(apiUrl, {
-    headers: { cookie: await devSessionCookie(apiUrl, origin) }
+  const client = createClient(apiUrl(), {
+    headers: { cookie: requestCookie() }
   });
   const res = await client.api.projects.$get();
+  if (res.status === 401) throw redirect(loginUrl(path));
   if (res.status !== 200) {
     const body = await res.json();
     throw new Error(body.error.message);
