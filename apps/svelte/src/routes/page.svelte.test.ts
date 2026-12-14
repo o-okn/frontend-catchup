@@ -6,6 +6,7 @@ describe('/+page.svelte', () => {
 	it('load の返したプロジェクトを並べる', () => {
 		render(Page, {
 			data: {
+				user: { id: 'user-aoi', name: '佐藤 葵', email: 'aoi@example.com' },
 				projects: [
 					{
 						id: 1,

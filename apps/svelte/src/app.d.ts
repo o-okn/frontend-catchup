@@ -3,7 +3,10 @@
 declare global {
 	namespace App {
 		// interface Error {}
-		// interface Locals {}
+		interface Locals {
+			// hooks.server.ts の handle が入れる。ログインしていなければ null
+			user: import('#lib/server/session.js').User | null;
+		}
 		// interface PageData {}
 		// interface PageState {}
 		// interface Platform {}
