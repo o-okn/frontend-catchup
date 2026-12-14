@@ -21,6 +21,8 @@
       "persistent": true,
       "passThroughEnv": [
         "PORT",
+        "API_URL",
+        "NUXT_API_URL",
         "DATABASE_URL",
         "API_DELAY_MS",
         "API_FAILURE_RATE",
