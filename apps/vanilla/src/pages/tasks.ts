@@ -4,9 +4,11 @@ import {
   isAbortError,
   type Api,
   type Project,
+  type Task,
   type TaskPage,
 } from '../lib/api.ts'
 import { h } from '../lib/dom.ts'
+import { reconcileList, setText } from '../lib/list.ts'
 import type { Load } from '../lib/load.ts'
 import type { Page } from '../lib/router.ts'
 import { createStore } from '../lib/store.ts'
@@ -29,21 +31,68 @@ type State = {
 
 const priorityLabels: Record<TaskPriority, string> = { low: '低', medium: '中', high: '高' }
 
+const taskMeta = (task: Task) =>
+  [
+    `優先度 ${priorityLabels[task.priority]}`,
+    task.assignee?.name ?? '未割り当て',
+    task.dueAt && `期限 ${task.dueAt}`,
+    task.tags.length > 0 && task.tags.map((tag) => `#${tag.name}`).join(' '),
+  ]
+    .filter(Boolean)
+    .join('・')
+
+const createTaskRow = (task: Task) => {
+  const li = h(
+    'li',
+    { attrs: { 'data-task-id': String(task.id) } },
+    h('span', { className: 'status' }),
+    h('span', { className: 'title' }),
+    h('span', { className: 'meta' }),
+  )
+  updateTaskRow(li, task)
+  return li
+}
+
+const updateTaskRow = (li: HTMLElement, task: Task) => {
+  const [status, title, meta] = li.children
+  if (!status || !title || !meta) return
+  status.className = `status status-${task.status}`
+  setText(status, statusLabels[task.status])
+  setText(title, task.title)
+  setText(meta, taskMeta(task))
+}
+
+/** `<select>` の選択肢を作り直す。選んでいた値が残っていれば選び直す */
+const setOptions = (
+  select: HTMLSelectElement,
+  options: { value: string; label: string }[],
+) => {
+  const selected = select.value
+  select.replaceChildren(
+    ...options.map(({ value, label }) => h('option', { value, textContent: label })),
+  )
+  if (options.some((o) => o.value === selected)) select.value = selected
+}
+
 /**
  * プロジェクトのタスク一覧・絞り込み・作成。
- * 第 1 版: 状態が変わるたびに、ページ全体を作り直す。
+ * 第 2 版: 要素はページを開いたときに 1 度だけ作り、状態が変わったら、
+ * 変わった部分の要素だけを直す。タスクの行は `reconcileList` で id ごとに使い回す。
  */
 export const tasksPage =
   (api: Api): Page =>
   ({ root, params, query, navigate, signal }) => {
     const projectId = params.projectId ?? ''
+    const initialFilters = filtersFromQuery(query)
     const store = createStore<State>({
       project: { status: 'loading' },
       tasks: { status: 'loading' },
-      filters: filtersFromQuery(query),
+      filters: initialFilters,
       creating: false,
       createError: null,
     })
+
+    // ---- データ取得 ----
 
     const loadProject = async () => {
       store.set({ project: { status: 'loading' } })
@@ -64,21 +113,30 @@ export const tasksPage =
       }
     }
 
+    // 絞り込みを続けて変えたとき、古いリクエストの応答が新しい結果を上書きしないよう、前のものを中断する
+    let tasksRequest: AbortController | null = null
     const loadTasks = async () => {
+      tasksRequest?.abort()
+      const request = new AbortController()
+      tasksRequest = request
+      const requestSignal = AbortSignal.any([signal, request.signal])
       store.set({ tasks: { status: 'loading' } })
       try {
         const res = await api.client.api.projects[':projectId'].tasks.$get(
           { param: { projectId }, query: filtersToApiQuery(store.get().filters) },
-          { init: { signal } },
+          { init: { signal: requestSignal } },
         )
+        if (requestSignal.aborted) return
         if (res.status === 401) return handleUnauthorized(navigate)
         if (res.status !== 200) {
-          store.set({ tasks: { status: 'error', message: await errorMessage(res) } })
+          const message = await errorMessage(res)
+          if (!requestSignal.aborted) store.set({ tasks: { status: 'error', message } })
           return
         }
-        store.set({ tasks: { status: 'ready', data: await res.json() } })
+        const data = await res.json()
+        if (!requestSignal.aborted) store.set({ tasks: { status: 'ready', data } })
       } catch (error) {
-        if (isAbortError(error)) return
+        if (isAbortError(error) || requestSignal.aborted) return
         store.set({ tasks: { status: 'error', message: '通信に失敗しました' } })
       }
     }
@@ -91,14 +149,99 @@ export const tasksPage =
       void loadTasks()
     }
 
+    // ---- 要素を 1 度だけ作る ----
+
+    const heading = h('h1')
+    const projectStatus = h('div', { attrs: { role: 'status' } })
+    const projectRetry = h('button', {
+      type: 'button',
+      textContent: '再読み込み',
+      hidden: true,
+      on: { click: () => void loadProject() },
+    })
+
+    const statusFilter = h(
+      'select',
+      {
+        name: 'status',
+        on: { change: () => setFilters({ status: statusFilter.value as Filters['status'] }) },
+      },
+      h('option', { value: '', textContent: 'すべて' }),
+      ...taskStatuses.map((s) => h('option', { value: s, textContent: statusLabels[s] })),
+    )
+    statusFilter.value = initialFilters.status
+
+    const assigneeFilter = h('select', {
+      name: 'assigneeId',
+      on: { change: () => setFilters({ assigneeId: assigneeFilter.value }) },
+    })
+
     let searchTimer: ReturnType<typeof setTimeout> | undefined
     signal.addEventListener('abort', () => clearTimeout(searchTimer))
+    const search = h('input', {
+      name: 'q',
+      type: 'search',
+      value: initialFilters.q,
+      on: {
+        input: () => {
+          clearTimeout(searchTimer)
+          searchTimer = setTimeout(() => setFilters({ q: search.value }), 300)
+        },
+      },
+    })
+
+    const listStatus = h('p', { attrs: { role: 'status' } })
+    const listRetry = h('button', {
+      type: 'button',
+      textContent: '再読み込み',
+      hidden: true,
+      on: { click: () => void loadTasks() },
+    })
+    const list = h('ul', { className: 'tasks' })
+    const prevPage = h('button', {
+      type: 'button',
+      textContent: '前へ',
+      on: { click: () => setFilters({ page: store.get().filters.page - 1 }) },
+    })
+    const pageLabel = h('span')
+    const nextPage = h('button', {
+      type: 'button',
+      textContent: '次へ',
+      on: { click: () => setFilters({ page: store.get().filters.page + 1 }) },
+    })
+
+    const titleInput = h('input', { name: 'title', required: true, maxLength: 200 })
+    const assigneeInput = h('select', { name: 'assigneeId' })
+    const createError = h('p', { className: 'error', hidden: true, attrs: { role: 'alert' } })
+    const createButton = h('button', { type: 'submit', textContent: '作成' })
+    const createForm = h(
+      'form',
+      { className: 'create' },
+      h('h2', { textContent: 'タスクを作る' }),
+      h('label', null, 'タイトル', titleInput),
+      h(
+        'label',
+        null,
+        '優先度',
+        h(
+          'select',
+          { name: 'priority' },
+          ...taskPriorities.map((p) =>
+            h('option', { value: p, textContent: priorityLabels[p], selected: p === 'medium' }),
+          ),
+        ),
+      ),
+      h('label', null, '担当者', assigneeInput),
+      h('label', null, '期限', h('input', { name: 'dueAt', type: 'date' })),
+      createError,
+      createButton,
+    )
 
     const onCreate = async (event: SubmitEvent) => {
       event.preventDefault()
+      // ボタンを disabled にする前に Enter を連打されても、2 回目以降はここで止まる
       if (store.get().creating) return
-      const form = event.currentTarget as HTMLFormElement
-      const data = new FormData(form)
+      const data = new FormData(createForm)
       store.set({ creating: true, createError: null })
       try {
         const res = await api.client.api.projects[':projectId'].tasks.$post(
@@ -119,146 +262,106 @@ export const tasksPage =
           return
         }
         store.set({ creating: false })
+        createForm.reset()
+        titleInput.focus()
         void loadTasks()
       } catch (error) {
         if (isAbortError(error)) return
         store.set({ creating: false, createError: '通信に失敗しました' })
       }
     }
+    createForm.addEventListener('submit', onCreate)
 
-    const render = (state: State) => {
-      const { project, tasks, filters } = state
-      if (project.status !== 'ready') {
-        root.replaceChildren(
-          project.status === 'loading'
-            ? h('p', { className: 'loading', textContent: '読み込み中…', attrs: { role: 'status' } })
-            : h(
-                'div',
-                { className: 'error', attrs: { role: 'alert' } },
-                project.message,
-                h('button', { type: 'button', textContent: '再読み込み', on: { click: loadProject } }),
-              ),
-        )
-        return
-      }
-      const members = project.data.members
-      root.replaceChildren(
-        h('p', null, h('a', { href: '/projects', textContent: '← プロジェクト一覧' })),
-        h('h1', { textContent: project.data.name }),
-        h(
-          'form',
-          { className: 'filters', on: { submit: (e: SubmitEvent) => e.preventDefault() } },
-          h(
-            'label',
-            null,
-            '状態',
-            h(
-              'select',
-              {
-                name: 'status',
-                on: { change: (e) => setFilters({ status: (e.currentTarget as HTMLSelectElement).value as Filters['status'] }) },
-              },
-              h('option', { value: '', textContent: 'すべて', selected: filters.status === '' }),
-              ...taskStatuses.map((s) =>
-                h('option', { value: s, textContent: statusLabels[s], selected: filters.status === s }),
-              ),
-            ),
-          ),
-          h(
-            'label',
-            null,
-            '担当者',
-            h(
-              'select',
-              {
-                name: 'assigneeId',
-                on: { change: (e) => setFilters({ assigneeId: (e.currentTarget as HTMLSelectElement).value }) },
-              },
-              h('option', { value: '', textContent: 'すべて', selected: filters.assigneeId === '' }),
-              ...members.map((m) =>
-                h('option', { value: m.id, textContent: m.name, selected: filters.assigneeId === m.id }),
-              ),
-            ),
-          ),
-          h(
-            'label',
-            null,
-            '検索',
-            h('input', {
-              name: 'q',
-              type: 'search',
-              value: filters.q,
-              on: {
-                input: (e) => {
-                  const q = (e.currentTarget as HTMLInputElement).value
-                  clearTimeout(searchTimer)
-                  searchTimer = setTimeout(() => setFilters({ q }), 300)
-                },
-              },
-            }),
-          ),
-        ),
-        tasks.status === 'loading'
-          ? h('p', { className: 'loading', textContent: '読み込み中…', attrs: { role: 'status' } })
-          : tasks.status === 'error'
-            ? h(
-                'div',
-                { className: 'error', attrs: { role: 'alert' } },
-                tasks.message,
-                h('button', { type: 'button', textContent: '再読み込み', on: { click: loadTasks } }),
-              )
-            : h(
-                'section',
-                null,
-                h('p', { textContent: `${tasks.data.total} 件` }),
-                h(
-                  'ul',
-                  { className: 'tasks' },
-                  ...tasks.data.items.map((task) =>
-                    h(
-                      'li',
-                      null,
-                      h('span', { className: `status status-${task.status}`, textContent: statusLabels[task.status] }),
-                      h('span', { className: 'title', textContent: task.title }),
-                      h('span', { className: 'meta', textContent: `優先度 ${priorityLabels[task.priority]}・${task.assignee?.name ?? '未割り当て'}${task.dueAt ? `・期限 ${task.dueAt}` : ''}` }),
-                    ),
-                  ),
-                ),
-                h(
-                  'nav',
-                  { className: 'pager' },
-                  h('button', { type: 'button', textContent: '前へ', disabled: filters.page <= 1, on: { click: () => setFilters({ page: filters.page - 1 }) } }),
-                  `${tasks.data.page} / ${Math.max(tasks.data.totalPages, 1)}`,
-                  h('button', { type: 'button', textContent: '次へ', disabled: filters.page >= tasks.data.totalPages, on: { click: () => setFilters({ page: filters.page + 1 }) } }),
-                ),
-              ),
-        h(
-          'form',
-          { className: 'create', on: { submit: onCreate } },
-          h('h2', { textContent: 'タスクを作る' }),
-          h('label', null, 'タイトル', h('input', { name: 'title', required: true, maxLength: 200 })),
-          h(
-            'label',
-            null,
-            '優先度',
-            h('select', { name: 'priority' }, ...taskPriorities.map((p) => h('option', { value: p, textContent: priorityLabels[p], selected: p === 'medium' }))),
-          ),
-          h(
-            'label',
-            null,
-            '担当者',
-            h('select', { name: 'assigneeId' }, h('option', { value: '', textContent: '未割り当て' }), ...members.map((m) => h('option', { value: m.id, textContent: m.name }))),
-          ),
-          h('label', null, '期限', h('input', { name: 'dueAt', type: 'date' })),
-          state.createError && h('p', { className: 'error', textContent: state.createError, attrs: { role: 'alert' } }),
-          h('button', { type: 'submit', disabled: state.creating, textContent: state.creating ? '作成中…' : '作成' }),
-        ),
+    const body = h(
+      'div',
+      { hidden: true },
+      h(
+        'form',
+        { className: 'filters', on: { submit: (e: SubmitEvent) => e.preventDefault() } },
+        h('label', null, '状態', statusFilter),
+        h('label', null, '担当者', assigneeFilter),
+        h('label', null, '検索', search),
+      ),
+      h('section', null, h('div', null, listStatus, listRetry), list),
+      h('nav', { className: 'pager' }, prevPage, pageLabel, nextPage),
+      createForm,
+    )
+
+    root.replaceChildren(
+      h('p', null, h('a', { href: '/projects', textContent: '← プロジェクト一覧' })),
+      heading,
+      h('div', null, projectStatus, projectRetry),
+      body,
+    )
+
+    // ---- 状態が変わったら、変わった部分だけ直す ----
+
+    const renderProject = ({ project, filters }: State) => {
+      projectStatus.className = project.status === 'error' ? 'error' : 'loading'
+      setText(
+        projectStatus,
+        project.status === 'loading' ? '読み込み中…' : project.status === 'error' ? project.message : '',
       )
+      projectRetry.hidden = project.status !== 'error'
+      body.hidden = project.status !== 'ready'
+      if (project.status !== 'ready') return
+      setText(heading, project.data.name)
+      document.title = `${project.data.name}（vanilla）`
+      const members = project.data.members.map((m) => ({ value: m.id, label: m.name }))
+      setOptions(assigneeFilter, [{ value: '', label: 'すべて' }, ...members])
+      assigneeFilter.value = filters.assigneeId
+      setOptions(assigneeInput, [{ value: '', label: '未割り当て' }, ...members])
     }
 
-    const unsubscribe = store.subscribe(render)
-    signal.addEventListener('abort', unsubscribe)
-    render(store.get())
+    const renderTasks = ({ tasks, filters }: State) => {
+      list.setAttribute('aria-busy', String(tasks.status === 'loading'))
+      listRetry.hidden = tasks.status !== 'error'
+      listStatus.className = tasks.status === 'error' ? 'error' : ''
+      if (tasks.status === 'loading') {
+        // 前の結果は消さずに残し、読み込み中であることだけを出す（画面がちらつかない）
+        setText(listStatus, '読み込み中…')
+        return
+      }
+      if (tasks.status === 'error') {
+        setText(listStatus, tasks.message)
+        reconcileList(list, [], { key: () => 0, create: () => h('li'), update: () => {} })
+        return
+      }
+      const { items, total, page, totalPages } = tasks.data
+      setText(listStatus, total === 0 ? '該当するタスクはありません' : `${total} 件`)
+      reconcileList(list, items, {
+        key: (task) => task.id,
+        create: createTaskRow,
+        update: updateTaskRow,
+      })
+      prevPage.disabled = filters.page <= 1
+      nextPage.disabled = filters.page >= totalPages
+      setText(pageLabel, `${page} / ${Math.max(totalPages, 1)}`)
+    }
+
+    const renderCreate = ({ creating, createError: message }: State) => {
+      createButton.disabled = creating
+      setText(createButton, creating ? '作成中…' : '作成')
+      createError.hidden = message === null
+      setText(createError, message ?? '')
+    }
+
+    const unsubscribe = store.subscribe((state, prev) => {
+      if (state.project !== prev.project) renderProject(state)
+      if (state.tasks !== prev.tasks || state.filters !== prev.filters) renderTasks(state)
+      if (state.creating !== prev.creating || state.createError !== prev.createError) {
+        renderCreate(state)
+      }
+    })
+    signal.addEventListener('abort', () => {
+      unsubscribe()
+      tasksRequest?.abort()
+    })
+
+    const initial = store.get()
+    renderProject(initial)
+    renderTasks(initial)
+    renderCreate(initial)
     void loadProject()
     void loadTasks()
   }
