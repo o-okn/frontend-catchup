@@ -170,7 +170,7 @@ function fail(res: { status: number }, what: string): never {
 - `notFound()` は特別な例外を投げ、一番近い `not-found.tsx` が受ける。タスクがない（`/projects/1/tasks/99999`）ときは `projects/[projectId]/not-found.tsx` が受けるのでヘッダーは残る。プロジェクトがない（`/projects/999`）ときはレイアウトの中で投げるので、外側の `app/not-found.tsx` が受ける。どこにも合わない URL（`/nope`）も `app/not-found.tsx`
 - 普通の例外は一番近い `error.tsx` が受ける。`error.tsx` は **Client Component**（`'use client'`）でなければならない。エラーの境界（Error Boundary）はブラウザで動く React の機能で、「もう一度」のボタン（`retry()`）も要るため。`retry()` は、その境界の中身をサーバーから取り直して描き直す
 - Next.js 16.5 の `error.tsx` の props は `{ error: unknown, retry }`（`docs/app/api-reference/file-conventions/error.md`）。以前の版の `{ error: Error, reset }` から変わっている（`reset` はまだあるが、取り直さずに描き直すだけ）
-- **本番では、Server Component で投げた例外の `message` はブラウザに届かない**（`digest` という ID だけ）。開発中は「タスクを読み込めませんでした（503）」と出るが、本番では汎用の文言になる。理由まで見せたいなら、例外にせず「失敗を表す値」を返して描く（`getting-started/error-handling.md` の「Handling expected errors」）
+- **本番では、Server Component で投げた例外の `message` はブラウザに届かない**。中身を漏らさないよう、「An error occurred in the Server Components render. The specific message is omitted in production builds…」という英語の決まった文に差し替えられ、サーバーのログと突き合わせるための `digest` が付く（`node_modules/next/dist/server/app-render/create-error-handler.js`）。そのため [error-view.tsx](<../apps/next/app/(authed)/error-view.tsx>) は、`message` を出すのを開発中（`NODE_ENV === "development"`）だけにした。開発中は「タスクを読み込めませんでした（503）」、本番では「読み込めませんでした」になる。理由まで見せたいなら、例外にせず「失敗を表す値」を返して描く（`getting-started/error-handling.md` の「Handling expected errors」）
 
 `API_FAILURE_RATE=0.3` で `/projects/1/tasks/1` を何度か開くと、どの API が落ちたかで出る場所が変わる。
 

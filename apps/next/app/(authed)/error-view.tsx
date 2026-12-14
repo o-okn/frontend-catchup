@@ -7,9 +7,10 @@ export function ErrorView({
   error: unknown;
   retry: () => void;
 }) {
-  // 本番では、Server Component で投げた例外の message はブラウザに届かない（digest だけ）
+  // 本番では、Server Component で投げた例外の message は英語の決まった文に差し替えられて届く
+  // （中身を漏らさないため。区別のための digest が付く）。だから message を出すのは開発中だけにする
   const message =
-    error instanceof Error && error.message
+    process.env.NODE_ENV === "development" && error instanceof Error
       ? error.message
       : "読み込めませんでした";
   return (
