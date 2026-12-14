@@ -65,11 +65,12 @@ Node.js 24 以上と pnpm 12（`package.json` の `packageManager`。Corepack �
 pnpm install
 pnpm db:migrate          # packages/api/local.db にテーブルを作る
 pnpm db:seed             # ユーザー 3 人・プロジェクト 2 つ・タスク 30 件を入れ直す
+pnpm --filter api build  # アプリが読む型付きクライアント（packages/api/dist）を作る
 pnpm --filter api dev    # API を http://localhost:8787 で立てる
-pnpm --filter next-app dev   # アプリを 1 つ立てる（パッケージ名とポートは上の表）
+pnpm --filter next-app dev   # 別のターミナルでアプリを 1 つ立てる（パッケージ名とポートは上の表）
 ```
 
-`pnpm dev`（Turborepo の `turbo run dev`）は、API と 8 つのアプリを全部まとめて立てる。
+アプリは API の型付きクライアントを `packages/api/dist` から読む（`dist` は `.gitignore` 済みで、`pnpm --filter api dev` は作らない）ので、アプリを `pnpm --filter` で立てる前に `pnpm --filter api build` が要る。API のコードを変えたらもう一度流す（[docs/00](docs/00-overview.md#なぜ-build-してから使うのか)）。`pnpm dev`（Turborepo の `turbo run dev`）は先に `packages/api` をビルドしてから、API と 8 つのアプリを全部まとめて立てる。
 
 API はログインが要る。シードのユーザーは次の 3 人で、パスワードは全員 `password1234`（開発用）。ログインの呼び方（エンドポイント、Cookie、SSR での転送）は [docs/02-auth-and-cookies.md](docs/02-auth-and-cookies.md)。localhost の Cookie はポートを区別しないので、どれか 1 つのアプリでログインすると、ほかのアプリでもログイン中になる。
 
