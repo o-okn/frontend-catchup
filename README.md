@@ -88,6 +88,13 @@ pnpm build
 pnpm e2e                 # packages/api/e2e.db を作り直し、API と 8 つのアプリを立てて流す
 ```
 
+ビルドの時間・ブラウザに送られる JS の量・Lighthouse は、スクリプトで測れる（E2E と同じく本番のビルドと API を立てる）。結果と読み方は [docs/13-build-and-performance.md](docs/13-build-and-performance.md)。
+
+```sh
+pnpm perf:build          # ビルドの時間（turbo のキャッシュを外し、アプリごとに 3 回）
+pnpm perf                # JS の量と Lighthouse（pnpm perf js-size・pnpm perf lighthouse で片方だけ）
+```
+
 スキーマ（`packages/api/src/db/schema.ts`）を変えたら `pnpm --filter api db:generate` でマイグレーションの SQL を作り、`pnpm db:migrate` で当てる。API の一覧とモノレポの仕組みは [docs/00-overview.md](docs/00-overview.md)。
 
 | アプリ | ポート |

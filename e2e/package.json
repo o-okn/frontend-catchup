@@ -3,9 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "perf": "playwright test -c perf.config.ts",
+    "perf:build": "node perf/measure-build.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0"
+    "@playwright/test": "^1.66.0",
+    "lighthouse": "^13.8.0"
   }
 }
