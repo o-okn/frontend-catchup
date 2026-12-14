@@ -1,7 +1,12 @@
 <app-task-filters [members]="members()" [query]="query()" />
 @if (shown(); as page) {
   <section [attr.aria-busy]="tasks.isLoading()" [class.opacity-50]="tasks.isLoading()">
-    <h2 class="mb-2 font-semibold">タスク（{{ page.total }} 件）</h2>
+    <div class="mb-2 flex items-center justify-between">
+      <h2 class="font-semibold">タスク（{{ page.total }} 件）</h2>
+      <a [routerLink]="['/projects', projectId(), 'tasks', 'new']" class="text-sm underline"
+        >タスクを作る</a
+      >
+    </div>
     @if (page.items.length === 0) {
       <p>
         @if (page.total > 0) {

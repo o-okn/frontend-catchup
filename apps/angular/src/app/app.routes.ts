@@ -32,6 +32,17 @@ export const routes: Routes = [
             title: 'タスク',
           },
           {
+            path: 'tasks/new',
+            loadComponent: () => import('./project/task-new').then((m) => m.TaskNew),
+            title: 'タスクを作る',
+          },
+          {
+            path: 'tasks/:taskId/edit',
+            canMatch: [idParam('taskId')],
+            loadComponent: () => import('./project/task-edit').then((m) => m.TaskEdit),
+            title: 'タスクを編集する',
+          },
+          {
             path: 'tasks/:taskId',
             canMatch: [idParam('taskId')],
             loadComponent: () => import('./project/task-detail').then((m) => m.TaskDetail),

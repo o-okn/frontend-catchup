@@ -1,10 +1,17 @@
 @if (visibleTask(); as task) {
   <article>
-    <a [routerLink]="['/projects', task.projectId]" class="text-sm underline">タスクの一覧へ</a>
+    <div class="flex gap-4 text-sm">
+      <a [routerLink]="['/projects', task.projectId]" class="underline">タスクの一覧へ</a>
+      <a [routerLink]="['/projects', task.projectId, 'tasks', task.id, 'edit']" class="underline"
+        >編集</a
+      >
+    </div>
     <h2 class="mt-2 text-xl font-bold">{{ task.title }}</h2>
     <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-4 text-sm">
       <dt>ステータス</dt>
-      <dd>{{ statusLabel[task.status] }}</dd>
+      <dd>
+        <app-task-status [taskId]="task.id" [status]="task.status" (saved)="saved($event)" />
+      </dd>
       <dt>優先度</dt>
       <dd>{{ priorityLabel[task.priority] }}</dd>
       <dt>担当</dt>

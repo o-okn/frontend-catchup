@@ -7,10 +7,11 @@ import { API_URL } from '../api-url';
 import { priorityLabel, statusLabel } from '../labels';
 import { NotFoundMessage } from '../not-found/not-found-message';
 import { Comments } from './comments';
+import { TaskStatusControl } from './task-status';
 
 @Component({
   selector: 'app-task-detail',
-  imports: [Comments, NotFoundMessage, RouterLink],
+  imports: [Comments, NotFoundMessage, RouterLink, TaskStatusControl],
   templateUrl: './task-detail.html',
 })
 export class TaskDetail {
@@ -38,4 +39,9 @@ export class TaskDetail {
   protected readonly statusLabel = statusLabel;
   protected readonly priorityLabel = priorityLabel;
   protected readonly errorMessage = errorMessage;
+
+  // ステータスを変えたら、API が返したタスクで手元の値を置き換える（読み直さない）
+  protected saved(task: Task): void {
+    this.task.set(task);
+  }
 }

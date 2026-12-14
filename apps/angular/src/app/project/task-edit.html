@@ -1,0 +1,15 @@
+@if (visibleTask(); as task) {
+  <section>
+    <h2 class="mb-3 text-xl font-bold">タスクを編集する</h2>
+    <app-task-form [projectId]="projectId()" [members]="members()" [task]="task" />
+  </section>
+} @else if (notFound()) {
+  <app-not-found-message what="タスク" />
+} @else if (task.error()) {
+  <p role="alert" class="text-red-600">
+    タスクを読み込めませんでした: {{ errorMessage(task.error()) }}
+    <button type="button" class="ml-2 underline" (click)="task.reload()">もう一度</button>
+  </p>
+} @else {
+  <p>タスクを読み込み中…</p>
+}
