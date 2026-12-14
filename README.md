@@ -1,0 +1,63 @@
+# frontend-catchup
+
+モダンなフロントエンドの構成を、本質から理解するためのリポジトリ。同じアプリ（チームのタスク管理）の画面を、フレームワークなしの素の TS と 7 つのフレームワークで作り、機能ごとに見比べる。
+
+- 読む人は Go でバックエンドを書いてきたエンジニア。フロントの改修はしてきたが、「なぜそう書くのか」を本質から理解している実感はない
+- 各フレームワークの使い方を並べるだけでなく、それぞれが**何の問題をどう解いているか**（レンダリング、ハイドレーション、リアクティビティ、データの流れ）を書く
+- それぞれのフレームワークの標準の書き方（公式の create コマンドと公式ドキュメントのやり方）に従う。どれかに寄せて書かない
+
+## アプリ
+
+| アプリ | フレームワーク | 見どころ |
+| --- | --- | --- |
+| `apps/vanilla` | なし（TS + Vite） | 比較の基準。フレームワークが肩代わりしているものを自分で書く |
+| `apps/next` | React + Next.js | サーバー中心。Server Components と Server Actions |
+| `apps/tanstack` | React + TanStack Start | クライアント中心。型安全なルーティングとデータ取得 |
+| `apps/react-router` | React + React Router v7 | loader / action と Web 標準のフォーム |
+| `apps/nuxt` | Vue + Nuxt | リアクティブな値と規約ベースの構成 |
+| `apps/solid` | Solid + SolidStart | シグナル。仮想 DOM なしで細かく更新する |
+| `apps/svelte` | Svelte 5 + SvelteKit | コンパイラ。runes |
+| `apps/angular` | Angular | signals、zoneless、DI。業務システムで主流 |
+
+すべてのアプリは同じ API（`packages/api`）を呼ぶ。
+
+## 構成
+
+```
+apps/           フロントエンド
+packages/api    API サーバー（Hono + Drizzle + SQLite）と型付きクライアント
+e2e/            すべてのアプリに同じシナリオを流す Playwright のテスト
+docs/           機能ごとの見比べノート
+```
+
+## 見比べる機能
+
+| 機能 | 主に学ぶこと |
+| --- | --- |
+| ログイン | Cookie のセッション、SSR でのセッションの扱い |
+| 画面の構成 | ルーティング、レイアウト、ローディングとエラーの表示 |
+| タスク一覧の絞り込み | データ取得とキャッシュ、URL の検索パラメータ |
+| タスクの作成・編集 | フォーム、ミューテーション、楽観的更新、再検証 |
+| リアクティビティ | 再レンダリング・シグナル・コンパイラの違い |
+| レンダリングの方式 | SSR・CSR・RSC・ストリーミング・ハイドレーション、Astro の islands との比較 |
+| デプロイ先 | アダプター（Nitro、SvelteKit の adapter など）と Vercel |
+| テスト | コンポーネントのテスト、E2E |
+| ビルドとパフォーマンス | Vite・Turbopack・Rolldown、バンドルサイズ |
+
+進め方は GitHub の issue を参照。
+
+## 動かし方
+
+雛形ができたら（issue #1）ここに書く。
+
+| アプリ | ポート |
+| --- | --- |
+| `packages/api` | 8787 |
+| `apps/vanilla` | 3000 |
+| `apps/next` | 3001 |
+| `apps/tanstack` | 3002 |
+| `apps/react-router` | 3003 |
+| `apps/nuxt` | 3004 |
+| `apps/solid` | 3005 |
+| `apps/svelte` | 3006 |
+| `apps/angular` | 3007 |
