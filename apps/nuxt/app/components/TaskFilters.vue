@@ -2,7 +2,7 @@
 import { taskSortKeys, taskStatuses } from 'api/client'
 
 // 絞り込みのフォーム。<form method="get"> なので JS なしでも普通の GET のフォームとして送れる。
-// JS が動いた後は送信を止め、navigateTo で URL の検索パラメータだけを変える（ページの useFetch が取り直す）
+// JS が動いた後は送信を止め、router.replace で URL の検索パラメータだけを変える（ページの useFetch が取り直す）
 const props = defineProps<{
   members: { id: string; name: string }[]
   query: TaskQuery
