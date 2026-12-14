@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -9,7 +10,12 @@
 	<ul class="space-y-2">
 		{#each data.projects as project (project.id)}
 			<li class="rounded border p-3">
-				<p class="font-semibold">{project.name}</p>
+				<a
+					href={resolve('/projects/[projectId=id]', { projectId: project.id })}
+					class="font-semibold underline"
+				>
+					{project.name}
+				</a>
 				<p class="text-sm text-gray-600">{project.description}</p>
 			</li>
 		{/each}

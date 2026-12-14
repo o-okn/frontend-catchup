@@ -1,4 +1,4 @@
-import { redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
+import { error, redirect, type Cookies, type RequestEvent } from '@sveltejs/kit';
 
 export type User = { id: string; name: string; email: string };
 
@@ -29,6 +29,7 @@ export const loginUrl = (url: URL): string =>
 
 // ログイン必須のページの load で呼ぶ。ログインしていなければ、戻り先を付けてログイン画面へ
 export function requireUser({ locals, url }: Pick<RequestEvent, 'locals' | 'url'>): User {
+	if (locals.sessionError) error(503, 'ログインの状態を確かめられませんでした');
 	if (!locals.user) redirect(303, loginUrl(url));
 	return locals.user;
 }

@@ -6,6 +6,8 @@ declare global {
 		interface Locals {
 			// hooks.server.ts の handle が入れる。ログインしていなければ null
 			user: import('#lib/server/session.js').User | null;
+			// API の get-session が失敗した（ログインしているかどうか分からない）
+			sessionError: boolean;
 		}
 		// interface PageData {}
 		// interface PageState {}
