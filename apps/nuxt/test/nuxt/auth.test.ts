@@ -3,7 +3,7 @@ import { mockNuxtImport, registerEndpoint, renderSuspended } from '@nuxt/test-ut
 import { fireEvent, screen, waitFor } from '@testing-library/vue'
 import { createError } from 'h3'
 import type { RouteLocationNormalized } from 'vue-router'
-import App from '~/app.vue'
+import DefaultLayout from '~/layouts/default.vue'
 import LoginPage from '~/pages/login.vue'
 
 const aoi = { id: 'user-aoi', name: '佐藤 葵', email: 'aoi@example.com' }
@@ -93,8 +93,7 @@ describe('ログアウト', () => {
       once: true,
     })
     useCurrentUser().value = aoi
-    registerEndpoint('/api/projects', { handler: () => ({ items: [] }), once: true })
-    await renderSuspended(App, { route: false })
+    await renderSuspended(DefaultLayout, { route: false })
 
     expect(screen.getByText('ログイン中: 佐藤 葵')).toBeDefined()
     await fireEvent.click(screen.getByRole('button', { name: 'ログアウト' }))
