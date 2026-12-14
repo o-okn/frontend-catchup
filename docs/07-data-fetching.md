@@ -247,6 +247,8 @@ issue には「`@tanstack/react-query`（TanStack Start で公式が勧める場
 
 この一覧のデータはこのルートでしか使わず、書き込み（#12）もまだない。ルーターのキャッシュで足りる。#12 で「作成・編集の後に、関係する一覧のキャッシュをまとめて消したい」が出てきたら、そこで Query を入れるか判断する。
 
+→ #12（[08 章](08-forms-and-mutations.md#tanstack-query-を入れたusemutation-のためだけ)）で、書き込みの状態を持つためだけに Query を入れた。読むデータは今もルーターのキャッシュが持つ。
+
 ## React Router
 
 ### URL を読む: loader の `request.url`
