@@ -7,7 +7,8 @@
     "perf": "playwright test -c perf.config.ts",
     "perf:build": "node perf/measure-build.mjs",
     "typecheck": "tsc",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "styling": "playwright test -c styling.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
