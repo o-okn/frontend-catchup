@@ -15,6 +15,8 @@ import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
 import { Route as AuthedProjectsProjectIdRouteImport } from './routes/_authed/projects/$projectId'
 import { Route as AuthedProjectsProjectIdIndexRouteImport } from './routes/_authed/projects/$projectId/index'
 import { Route as AuthedProjectsProjectIdTasksTaskIdRouteImport } from './routes/_authed/projects/$projectId/tasks/$taskId'
+import { Route as AuthedProjectsProjectIdTasksNewRouteImport } from './routes/_authed/projects/$projectId/tasks/new'
+import { Route as AuthedProjectsProjectIdTasksTaskIdEditRouteImport } from './routes/_authed/projects/$projectId/tasks/$taskId_.edit'
 
 const AuthedRoute = AuthedRouteImport.update({
   id: '/_authed',
@@ -47,6 +49,18 @@ const AuthedProjectsProjectIdTasksTaskIdRoute =
     path: '/tasks/$taskId',
     getParentRoute: () => AuthedProjectsProjectIdRoute,
   } as any)
+const AuthedProjectsProjectIdTasksNewRoute =
+  AuthedProjectsProjectIdTasksNewRouteImport.update({
+    id: '/tasks/new',
+    path: '/tasks/new',
+    getParentRoute: () => AuthedProjectsProjectIdRoute,
+  } as any)
+const AuthedProjectsProjectIdTasksTaskIdEditRoute =
+  AuthedProjectsProjectIdTasksTaskIdEditRouteImport.update({
+    id: '/tasks/$taskId_/edit',
+    path: '/tasks/$taskId/edit',
+    getParentRoute: () => AuthedProjectsProjectIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
@@ -54,12 +68,16 @@ export interface FileRoutesByFullPath {
   '/projects/$projectId': typeof AuthedProjectsProjectIdRouteWithChildren
   '/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
   '/projects/$projectId/tasks/$taskId': typeof AuthedProjectsProjectIdTasksTaskIdRoute
+  '/projects/$projectId/tasks/new': typeof AuthedProjectsProjectIdTasksNewRoute
+  '/projects/$projectId/tasks/$taskId/edit': typeof AuthedProjectsProjectIdTasksTaskIdEditRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/': typeof AuthedIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdIndexRoute
   '/projects/$projectId/tasks/$taskId': typeof AuthedProjectsProjectIdTasksTaskIdRoute
+  '/projects/$projectId/tasks/new': typeof AuthedProjectsProjectIdTasksNewRoute
+  '/projects/$projectId/tasks/$taskId/edit': typeof AuthedProjectsProjectIdTasksTaskIdEditRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,6 +87,8 @@ export interface FileRoutesById {
   '/_authed/projects/$projectId': typeof AuthedProjectsProjectIdRouteWithChildren
   '/_authed/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
   '/_authed/projects/$projectId/tasks/$taskId': typeof AuthedProjectsProjectIdTasksTaskIdRoute
+  '/_authed/projects/$projectId/tasks/new': typeof AuthedProjectsProjectIdTasksNewRoute
+  '/_authed/projects/$projectId/tasks/$taskId_/edit': typeof AuthedProjectsProjectIdTasksTaskIdEditRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -78,12 +98,16 @@ export interface FileRouteTypes {
     | '/projects/$projectId'
     | '/projects/$projectId/'
     | '/projects/$projectId/tasks/$taskId'
+    | '/projects/$projectId/tasks/new'
+    | '/projects/$projectId/tasks/$taskId/edit'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
     | '/'
     | '/projects/$projectId'
     | '/projects/$projectId/tasks/$taskId'
+    | '/projects/$projectId/tasks/new'
+    | '/projects/$projectId/tasks/$taskId/edit'
   id:
     | '__root__'
     | '/_authed'
@@ -92,6 +116,8 @@ export interface FileRouteTypes {
     | '/_authed/projects/$projectId'
     | '/_authed/projects/$projectId/'
     | '/_authed/projects/$projectId/tasks/$taskId'
+    | '/_authed/projects/$projectId/tasks/new'
+    | '/_authed/projects/$projectId/tasks/$taskId_/edit'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -143,12 +169,28 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthedProjectsProjectIdTasksTaskIdRouteImport
       parentRoute: typeof AuthedProjectsProjectIdRoute
     }
+    '/_authed/projects/$projectId/tasks/new': {
+      id: '/_authed/projects/$projectId/tasks/new'
+      path: '/tasks/new'
+      fullPath: '/projects/$projectId/tasks/new'
+      preLoaderRoute: typeof AuthedProjectsProjectIdTasksNewRouteImport
+      parentRoute: typeof AuthedProjectsProjectIdRoute
+    }
+    '/_authed/projects/$projectId/tasks/$taskId_/edit': {
+      id: '/_authed/projects/$projectId/tasks/$taskId_/edit'
+      path: '/tasks/$taskId/edit'
+      fullPath: '/projects/$projectId/tasks/$taskId/edit'
+      preLoaderRoute: typeof AuthedProjectsProjectIdTasksTaskIdEditRouteImport
+      parentRoute: typeof AuthedProjectsProjectIdRoute
+    }
   }
 }
 
 interface AuthedProjectsProjectIdRouteChildren {
   AuthedProjectsProjectIdIndexRoute: typeof AuthedProjectsProjectIdIndexRoute
   AuthedProjectsProjectIdTasksTaskIdRoute: typeof AuthedProjectsProjectIdTasksTaskIdRoute
+  AuthedProjectsProjectIdTasksNewRoute: typeof AuthedProjectsProjectIdTasksNewRoute
+  AuthedProjectsProjectIdTasksTaskIdEditRoute: typeof AuthedProjectsProjectIdTasksTaskIdEditRoute
 }
 
 const AuthedProjectsProjectIdRouteChildren: AuthedProjectsProjectIdRouteChildren =
@@ -156,6 +198,9 @@ const AuthedProjectsProjectIdRouteChildren: AuthedProjectsProjectIdRouteChildren
     AuthedProjectsProjectIdIndexRoute: AuthedProjectsProjectIdIndexRoute,
     AuthedProjectsProjectIdTasksTaskIdRoute:
       AuthedProjectsProjectIdTasksTaskIdRoute,
+    AuthedProjectsProjectIdTasksNewRoute: AuthedProjectsProjectIdTasksNewRoute,
+    AuthedProjectsProjectIdTasksTaskIdEditRoute:
+      AuthedProjectsProjectIdTasksTaskIdEditRoute,
   }
 
 const AuthedProjectsProjectIdRouteWithChildren =
