@@ -1,0 +1,23 @@
+main {
+  display: block;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* 子のカードにも .title があるが、Emulated ではこのコンポーネントの要素（_ngcontent-… の属性）にしか当たらない */
+.title {
+  color: #1d4ed8;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.note {
+  color: #4b5563;
+}
+
+.cards {
+  display: grid;
+  gap: 0.5rem;
+  --lab-meta-decoration: underline;
+}

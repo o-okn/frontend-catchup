@@ -1,3 +1,9 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+
+/* /lab/styling（docs/14-styling.md）: グローバルのスタイルとコンポーネントのスタイルの優先順位を見る */
+.lab-note {
+  color: #b91c1c;
+  font-style: italic;
+}

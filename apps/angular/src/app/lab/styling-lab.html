@@ -1,0 +1,42 @@
+<main data-testid="lab-styling">
+  <h1 class="title" data-testid="page-title">スタイリングの実験（Angular）</h1>
+  <p>
+    親と 3 つのカードの両方に .title と .meta がある。カードは同じテンプレートと CSS
+    で、encapsulation だけが違う（Emulated・ShadowDom・None。docs/14-styling.md）。
+  </p>
+  <p class="meta" data-testid="page-meta">親の .meta（子と同じクラス名。親はスタイルを書かない）</p>
+  <p class="lab-note note" data-testid="global-vs-component">
+    グローバルの .lab-note とコンポーネントの .note を両方当てた段落
+  </p>
+  <p class="text-red-700 note" data-testid="tailwind-vs-component">
+    Tailwind の text-red-700 とコンポーネントの .note を両方当てた段落
+  </p>
+  <p>
+    <button type="button" data-testid="accent" (click)="toggleAccent()">
+      強調の色を切り替える（今: {{ accentName() }}）
+    </button>
+  </p>
+  <div class="cards">
+    <app-lab-card-emulated
+      [id]="1"
+      label="カード 1"
+      [selected]="selected() === 1"
+      [accent]="accent()"
+      (picked)="selected.set($event)"
+    />
+    <app-lab-card-shadow
+      [id]="2"
+      label="カード 2"
+      [selected]="selected() === 2"
+      [accent]="accent()"
+      (picked)="selected.set($event)"
+    />
+    <app-lab-card-none
+      [id]="3"
+      label="カード 3"
+      [selected]="selected() === 3"
+      [accent]="accent()"
+      (picked)="selected.set($event)"
+    />
+  </div>
+</main>

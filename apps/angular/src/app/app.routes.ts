@@ -16,6 +16,11 @@ export const routes: Routes = [
     loadComponent: () => import('./lab/reactivity-lab').then((m) => m.ReactivityLab),
   },
   {
+    path: 'lab/styling',
+    loadComponent: () => import('./lab/styling-lab').then((m) => m.StylingLab),
+    title: 'スタイリングの実験',
+  },
+  {
     // ログイン後の枠。path が空なので URL には出ない。ガードは枠に入るときに 1 回だけ動く
     path: '',
     component: AuthedLayout,
