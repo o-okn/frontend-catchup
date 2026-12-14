@@ -102,6 +102,28 @@ describe('プロジェクトのレイアウトの load', () => {
 	});
 });
 
+describe('タスクの一覧の load', () => {
+	it('URL の検索パラメータを確かめて API のクエリにする（1 ページ 10 件）', async () => {
+		fetchMock.mockResolvedValue(
+			Response.json({ items: [], page: 2, perPage: 10, total: 0, totalPages: 0 })
+		);
+
+		const data = await loadTasks(
+			event('/projects/1?status=doing&q=%E3%81%8A&sort=id&page=2', { projectId: 1 })
+		);
+
+		const url = new URL(new Request(fetchMock.mock.calls[0][0], fetchMock.mock.calls[0][1]).url);
+		expect(url.pathname).toBe('/api/projects/1/tasks');
+		expect(Object.fromEntries(url.searchParams)).toEqual({
+			status: 'doing',
+			q: 'お',
+			page: '2',
+			perPage: '10'
+		});
+		expect(data).toMatchObject({ query: { status: 'doing', q: 'お', page: 2 } });
+	});
+});
+
 describe('タスクの詳細の load', () => {
 	it('本文は待ち、コメントは Promise のまま返す', async () => {
 		fetchMock.mockImplementation((input) =>
