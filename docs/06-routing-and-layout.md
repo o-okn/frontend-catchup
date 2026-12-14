@@ -81,7 +81,7 @@ app/
         ├── [projectId].vue         /projects/:projectId のヘッダー + <NuxtPage />
         └── [projectId]/
             ├── index.vue           タスクの一覧
-            └── tasks/[taskId].vue  タスクの詳細
+            └── tasks/[taskId]/index.vue  タスクの詳細（08 章で tasks/[taskId].vue から移した）
 ```
 
 Nuxt には「**レイアウト**」と「**ネストしたページ**」の 2 つの仕組みがある。
@@ -151,7 +151,7 @@ src/
     │       ├── [projectId].tsx           ヘッダー + props.children
     │       └── [projectId]/
     │           ├── index.tsx             タスクの一覧
-    │           └── tasks/[taskId].tsx    タスクの詳細
+    │           └── tasks/[taskId]/index.tsx  タスクの詳細（08 章で tasks/[taskId].tsx から移した）
     ├── login.tsx
     └── [...404].tsx                      どれにも合わない URL
 ```
@@ -396,8 +396,8 @@ React の 3 列は、各公式ドキュメント（[Next.js: loading.js](https:/
 
 ## 読むファイル
 
-- Nuxt: [app/app.vue](../apps/nuxt/app/app.vue)・[app/layouts/default.vue](../apps/nuxt/app/layouts/default.vue)・[app/error.vue](../apps/nuxt/app/error.vue)・[pages/projects/[projectId].vue](<../apps/nuxt/app/pages/projects/[projectId].vue>)・[[projectId]/index.vue](<../apps/nuxt/app/pages/projects/[projectId]/index.vue>)・[[projectId]/tasks/[taskId].vue](<../apps/nuxt/app/pages/projects/[projectId]/tasks/[taskId].vue>)・[app/utils/api-error.ts](../apps/nuxt/app/utils/api-error.ts)・[server/utils/api.ts](../apps/nuxt/server/utils/api.ts)
-- SolidStart: [src/app.tsx](../apps/solid/src/app.tsx)・[src/routes/(authed).tsx](<../apps/solid/src/routes/(authed).tsx>)・[(authed)/projects/[projectId].tsx](<../apps/solid/src/routes/(authed)/projects/[projectId].tsx>)・[[projectId]/index.tsx](<../apps/solid/src/routes/(authed)/projects/[projectId]/index.tsx>)・[[projectId]/tasks/[taskId].tsx](<../apps/solid/src/routes/(authed)/projects/[projectId]/tasks/[taskId].tsx>)・[src/routes/[...404].tsx](<../apps/solid/src/routes/[...404].tsx>)・[src/lib/projects.ts](../apps/solid/src/lib/projects.ts)・[src/components/NotFound.tsx](../apps/solid/src/components/NotFound.tsx)
+- Nuxt: [app/app.vue](../apps/nuxt/app/app.vue)・[app/layouts/default.vue](../apps/nuxt/app/layouts/default.vue)・[app/error.vue](../apps/nuxt/app/error.vue)・[pages/projects/[projectId].vue](<../apps/nuxt/app/pages/projects/[projectId].vue>)・[[projectId]/index.vue](<../apps/nuxt/app/pages/projects/[projectId]/index.vue>)・[[projectId]/tasks/[taskId]/index.vue](<../apps/nuxt/app/pages/projects/[projectId]/tasks/[taskId]/index.vue>)・[app/utils/api-error.ts](../apps/nuxt/app/utils/api-error.ts)・[server/utils/api.ts](../apps/nuxt/server/utils/api.ts)
+- SolidStart: [src/app.tsx](../apps/solid/src/app.tsx)・[src/routes/(authed).tsx](<../apps/solid/src/routes/(authed).tsx>)・[(authed)/projects/[projectId].tsx](<../apps/solid/src/routes/(authed)/projects/[projectId].tsx>)・[[projectId]/index.tsx](<../apps/solid/src/routes/(authed)/projects/[projectId]/index.tsx>)・[[projectId]/tasks/[taskId]/index.tsx](<../apps/solid/src/routes/(authed)/projects/[projectId]/tasks/[taskId]/index.tsx>)・[src/routes/[...404].tsx](<../apps/solid/src/routes/[...404].tsx>)・[src/lib/projects.ts](../apps/solid/src/lib/projects.ts)・[src/components/NotFound.tsx](../apps/solid/src/components/NotFound.tsx)
 - SvelteKit: [src/params.ts](../apps/svelte/src/params.ts)・[src/routes/+layout.svelte](../apps/svelte/src/routes/+layout.svelte)・[src/routes/+error.svelte](../apps/svelte/src/routes/+error.svelte)・[projects/[projectId=id]/+layout.server.ts](<../apps/svelte/src/routes/projects/[projectId=id]/+layout.server.ts>)・[+error.svelte](<../apps/svelte/src/routes/projects/[projectId=id]/+error.svelte>)・[tasks/[taskId=id]/+page.server.ts](<../apps/svelte/src/routes/projects/[projectId=id]/tasks/[taskId=id]/+page.server.ts>)・[+page.svelte](<../apps/svelte/src/routes/projects/[projectId=id]/tasks/[taskId=id]/+page.svelte>)・[src/lib/server/api.ts](../apps/svelte/src/lib/server/api.ts)・[src/hooks.server.ts](../apps/svelte/src/hooks.server.ts)
 - Angular: [app.routes.ts](../apps/angular/src/app/app.routes.ts)・[app.config.ts](../apps/angular/src/app/app.config.ts)・[id-param.ts](../apps/angular/src/app/id-param.ts)・[authed-layout/](../apps/angular/src/app/authed-layout)・[project/project-layout.ts](../apps/angular/src/app/project/project-layout.ts)・[project-layout.html](../apps/angular/src/app/project/project-layout.html)・[project/task-detail.html](../apps/angular/src/app/project/task-detail.html)・[not-found/not-found-message.ts](../apps/angular/src/app/not-found/not-found-message.ts)・[navigation-error/navigation-error.ts](../apps/angular/src/app/navigation-error/navigation-error.ts)
 - 公式のドキュメント: [Nuxt: pages](https://nuxt.com/docs/4.x/directory-structure/app/pages)・[Nuxt: Error Handling](https://nuxt.com/docs/4.x/getting-started/error-handling)・[Nuxt: useFetch](https://nuxt.com/docs/4.x/api/composables/use-fetch)・[Solid Router の README](https://github.com/solidjs/solid-router)・公式テンプレート（`solidjs/templates` の `solid-start-v2/basic` の `[...404].tsx`）・[SvelteKit: Loading data](https://svelte.dev/docs/kit/load)・[Advanced routing](https://svelte.dev/docs/kit/advanced-routing)・[$app/state](https://svelte.dev/docs/kit/$app-state)・[Migrating to SvelteKit v3](https://svelte.dev/docs/kit/migrating-to-sveltekit-3)・[Angular: Define routes](https://angular.dev/guide/routing/define-routes)・[Route loading strategies](https://angular.dev/guide/routing/loading-strategies)・[Deferred loading with @defer](https://angular.dev/guide/templates/defer)・[Angular: SSR](https://angular.dev/guide/ssr)。Nuxt と Angular は、インストールした版の型定義（`nuxt/dist/pages/runtime/composables.d.ts` の `validate`、`@angular/router` の `withComponentInputBinding`・`withNavigationErrorHandler`）も読んだ
