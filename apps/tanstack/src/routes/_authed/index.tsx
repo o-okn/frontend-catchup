@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { ProjectListView } from '#/components/ProjectListView'
 import { getProjects } from '#/server/projects'
 
-export const Route = createFileRoute('/')({
+export const Route = createFileRoute('/_authed/')({
   loader: () => getProjects(),
   pendingComponent: () => <p>読み込み中…</p>,
   component: Home,

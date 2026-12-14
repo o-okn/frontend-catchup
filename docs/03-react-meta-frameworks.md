@@ -8,7 +8,7 @@
 - HTML はサーバーで作る（SSR）。API を呼ぶのはアプリのサーバー
 - `pnpm dev`・`build`・`typecheck`・`test`・`lint` をルートの Turborepo から流せる
 
-ログインの画面はまだない（[#6](https://github.com/o-okn/frontend-catchup/issues/6) で作る）。API はログインが要るので、いまは**アプリのサーバーがシードの 1 人目（`aoi@example.com`）としてログインし、その Cookie で API を呼ぶ**仮の仕組みで動かしている（後述の「[仮のログイン](#仮のログイン-6-で消す)」）。
+ログインとログイン必須のページの守り方は [05 章](05-login.md)（#6）。この章のコードの抜粋は、一覧を取る部分に絞っている。
 
 ## 素の TS ならこう
 
@@ -46,15 +46,17 @@ apps/next/                         apps/tanstack/                     apps/react
 ├── app/                           ├── src/                           ├── app/
 │   ├── layout.tsx   ← 全ページの枠 │   ├── routes/                    │   ├── root.tsx      ← 全ページの枠
 │   ├── page.tsx     ← /           │   │   ├── __root.tsx ← 全ページの枠│   ├── routes.ts     ← ルートの表
-│   ├── project-list.tsx           │   │   └── index.tsx  ← /         │   ├── routes/
+│   ├── project-list.tsx           │   │   └── _authed/index.tsx ← /  │   ├── routes/
 │   └── project-list-view.tsx      │   ├── routeTree.gen.ts ← 生成物  │   │   └── home.tsx  ← /
 ├── lib/                           │   ├── router.tsx                 │   ├── components/
-│   ├── api.ts                     │   ├── server/projects.ts         │   └── lib/
-│   └── dev-session.ts             │   ├── components/                │       ├── api.server.ts
-├── next.config.ts                 │   └── lib/                       │       └── dev-session.server.ts
-└── AGENTS.md                      ├── vite.config.ts                 ├── react-router.config.ts
-                                   └── tsr.config.json                └── vite.config.ts
+│   └── api.ts                     │   ├── server/projects.ts         │   └── lib/
+├── next.config.ts                 │   ├── components/                │       └── api.server.ts
+└── AGENTS.md                      │   └── lib/                       ├── react-router.config.ts
+                                   ├── vite.config.ts                 └── vite.config.ts
+                                   └── tsr.config.json
 ```
+
+（ログインのために足したファイルは [05 章](05-login.md) の「読むファイル」）
 
 | | Next.js | TanStack Start | React Router |
 | --- | --- | --- | --- |
@@ -96,8 +98,8 @@ export default function Home() {
 `src/routes/` の下のファイルがルートになる点は Next.js に似ているが、各ファイルが `createFileRoute('/')({...})` で**ルートのオブジェクト**を export し、Vite のプラグインがそれを集めて [src/routeTree.gen.ts](../apps/tanstack/src/routeTree.gen.ts) を生成する。[src/router.tsx](../apps/tanstack/src/router.tsx) がその木から router を作り、`declare module` で型に登録する。
 
 ```tsx
-// apps/tanstack/src/routes/index.tsx
-export const Route = createFileRoute('/')({
+// apps/tanstack/src/routes/_authed/index.tsx（#6 でログイン必須のレイアウト `_authed` の下に移した）
+export const Route = createFileRoute('/_authed/')({
   loader: () => getProjects(),
   pendingComponent: () => <p>読み込み中…</p>,
   component: Home,
@@ -117,21 +119,27 @@ function Home() {
 
 ```ts
 // apps/react-router/app/routes.ts
-export default [index("routes/home.tsx")] satisfies RouteConfig;
+export default [
+  index("routes/home.tsx"),
+  route("login", "routes/login.tsx"), // #6
+  route("logout", "routes/logout.tsx"), // #6
+] satisfies RouteConfig;
 ```
 
 ルートモジュール（[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)）は、`loader`・`default`（コンポーネント）・`ErrorBoundary`・`meta` などを決まった名前で export する。`react-router typegen` が、ルートごとに `Route.LoaderArgs`・`Route.ComponentProps` などの型を `.react-router/types` に生成し、`import type { Route } from "./+types/home"` で読む。
 
 ```tsx
 // apps/react-router/app/routes/home.tsx
-export async function loader() {
-  const client = createServerClient(await devSessionCookie());
+export async function loader({ request }: Route.LoaderArgs) {
+  const user = await requireUser(request); // ログイン必須（05 章）
+  const client = createServerClient(requestCookie(request));
   const res = await client.api.projects.$get();
+  // ...（401 はログイン画面へ）
   if (res.status !== 200) {
     throw data("プロジェクトを読み込めませんでした", { status: res.status });
   }
   const { items } = await res.json();
-  return { projects: items };
+  return { user, projects: items };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
@@ -162,9 +170,8 @@ App Router のコンポーネントは、何も書かなければ **Server Compo
 ```tsx
 // apps/next/app/project-list.tsx（サーバーでしか動かない）
 export async function ProjectList() {
-  await connection();
   const client = createClient(apiUrl(), {
-    headers: { cookie: await devSessionCookie() },
+    headers: { cookie: await requestCookie() }, // ブラウザから来た Cookie（05 章）
   });
   const res = await client.api.projects.$get();
   // ...
@@ -177,7 +184,7 @@ export async function ProjectList() {
 `cacheComponents: true` のもとでは、Next.js は `build` のときに各ページを**できるところまで先に描画**して静的な殻（static shell）を作り、リクエストごとに変わる部分だけを後からストリーミングする（Partial Prerendering。`next build` の出力の `◐ /`）。そのため、
 
 - キャッシュしない `fetch` などの I/O は `<Suspense>` の内側に置く（外に置くと `build` がエラーで教えてくれる）。`読み込み中…` が殻に入り、一覧は後から流れてくる
-- `ProjectList` はリクエストの値（`cookies()` など）を使っていない。キャッシュしない `fetch` は事前描画から外れるので、`connection()` がなくても `build` は通る（試した）。それでも先頭で `await connection()`（`next/server`）を呼び、「ここから先はリクエストが来てから」を明示した。仮のログインは副作用のある POST なので、事前描画のときに走る余地を残したくないため。#6 で `cookies()` を使うようになれば、それ自体がリクエストを待つ印になる
+- `ProjectList` はリクエストの `Cookie` ヘッダー（`headers()`）を読む。リクエストの値を読むこと自体が「ここから先はリクエストが来てから」の印になる（#4 の時点ではリクエストの値を使っていなかったので、`await connection()` で明示していた。#6 で外した）
 - 逆に、`'use cache'` を付けたものだけがキャッシュされる。ユーザーごとに変わる API の応答をキャッシュしない、という [02 章](02-auth-and-cookies.md#ssr-で-cookie-を転送するときの注意) の注意は、Next.js では「`'use cache'` を付けない」ことになる
 
 ### TanStack Start: 既定は両方（isomorphic）、サーバーは `createServerFn` で切り出す
@@ -191,7 +198,7 @@ TanStack Start では、ルートの `loader` は**サーバーとブラウザ�
 export const getProjects = createServerFn({ method: 'GET' }).handler(
   async () => {
     const client = createClient(apiUrl(), {
-      headers: { cookie: await devSessionCookie() },
+      headers: { cookie: getRequestHeader('cookie') ?? '' },
     })
     const res = await client.api.projects.$get()
     // ...
@@ -199,7 +206,7 @@ export const getProjects = createServerFn({ method: 'GET' }).handler(
 )
 ```
 
-`tanstackStart()` プラグインが、ブラウザ向けのバンドルでは `handler` の中身を消し、代わりに `/_serverFn/...` への `fetch`（RPC）に置き換える。サーバーで呼ばれたときは、ただの関数呼び出しになる。`loader: () => getProjects()` は、SSR のときはサーバーで直接、遷移のときはブラウザから RPC で呼ばれる。実際に `pnpm --filter tanstack-app build` の出力で、シードのパスワードがサーバー側（`dist/server`）にだけあり、`dist/client` にないことを確かめた。
+`tanstackStart()` プラグインが、ブラウザ向けのバンドルでは `handler` の中身を消し、代わりに `/_serverFn/...` への `fetch`（RPC）に置き換える。サーバーで呼ばれたときは、ただの関数呼び出しになる。`loader: () => getProjects()` は、SSR のときはサーバーで直接、遷移のときはブラウザから RPC で呼ばれる。#4 の時点で、`pnpm --filter tanstack-app build` の出力で、サーバー関数の中に書いた値（当時の仮のログインのパスワード）がサーバー側（`dist/server`）にだけあり、`dist/client` にないことを確かめた。
 
 境目は「関数単位の宣言」で、**既定は両方**。素の TS の SPA に近い考え方（コードはブラウザでも動く）に、サーバーで動かす関数を足していく形。
 
@@ -207,7 +214,7 @@ export const getProjects = createServerFn({ method: 'GET' }).handler(
 
 framework mode のルートモジュールでは、`loader`・`action` は**サーバーでだけ**動く。`reactRouter()` プラグインがブラウザ向けのバンドルから `loader` と、そこからしか使われない import を取り除く。ブラウザで動かしたい読み込みは、別に `clientLoader` を書く。クライアント側の遷移のときは、ブラウザが `.data` で終わる URL（`/projects.data` など）に `fetch` してサーバーの `loader` の結果を受け取る。
 
-さらに、ファイル名に `.server` を付けたモジュール（[app/lib/api.server.ts](../apps/react-router/app/lib/api.server.ts)・[app/lib/dev-session.server.ts](../apps/react-router/app/lib/dev-session.server.ts)）は、ブラウザ向けのコードから import するとビルドがエラーになる。消し忘れの保険として、サーバー専用のものはこの名前にした。
+さらに、ファイル名に `.server` を付けたモジュール（[app/lib/api.server.ts](../apps/react-router/app/lib/api.server.ts)・[app/lib/session.server.ts](../apps/react-router/app/lib/session.server.ts)）は、ブラウザ向けのコードから import するとビルドがエラーになる。消し忘れの保険として、サーバー専用のものはこの名前にした。
 
 境目は「export の名前（`loader` か `clientLoader` か）+ ファイル名の規約」。
 
@@ -221,33 +228,11 @@ framework mode のルートモジュールでは、`loader`・`action` は**サ�
 | 境目の宣言 | ファイル単位（`'use client'`） | 関数単位（`createServerFn`） | export の名前 + `.server` のファイル |
 | 素の TS と比べると | 「サーバーで描画した結果を送る」なので、素の TS からいちばん遠い | 「ブラウザで動くコードに、サーバー関数を足す」なので、SPA にいちばん近い | 「サーバーの関数（loader / action）と画面」で、Web 標準のフォームと HTTP に近い |
 
-## 仮のログイン（#6 で消す）
+## 仮のログイン（#6 で消した）
 
-API の `/api/projects` はログインが要る（[02 章](02-auth-and-cookies.md)）。ログインの画面は #6 で作るので、それまでの間、**アプリのサーバー**がリクエストのたびにシードの 1 人目（佐藤 葵）としてログインし、返ってきた Cookie をそのまま API へのリクエストに付けている。
+#4 の時点ではログインの画面がなかったので、アプリのサーバーがリクエストのたびにシードの 1 人目（佐藤 葵）としてログインし、その Cookie で API を呼んでいた（各アプリの `dev-session` のファイル）。#6 でこれを消し、ブラウザから来たリクエストの `Cookie` を API に転送する形に置き換えた。ログインの画面・ログイン必須のページの守り方・ログアウトは [05 章](05-login.md)。
 
-```ts
-// apps/next/lib/dev-session.ts（3 つとも同じ形）
-const seedUser = { email: "aoi@example.com", password: "password1234" };
-const appOrigin = "http://localhost:3001";
-
-export async function devSessionCookie(): Promise<string> {
-  const res = await fetch(`${apiUrl()}/api/auth/sign-in/email`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Origin: appOrigin },
-    body: JSON.stringify(seedUser),
-  });
-  // ...
-  return res.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";")[0]) // 属性を落として name=value だけにする
-    .join("; ");
-}
-```
-
-- API には手を入れていない。仕組みはこのファイル（[next](../apps/next/lib/dev-session.ts)・[tanstack](../apps/tanstack/src/lib/dev-session.ts)・[react-router](../apps/react-router/app/lib/dev-session.server.ts)）に閉じていて、呼んでいるのは一覧を取る 1 か所だけ。#6 ではこのファイルを消し、呼び出しを「ブラウザから来たリクエストの `Cookie` を転送する」に置き換える
-- どれもサーバーでだけ動く（Server Component・`createServerFn`・`loader`）ので、パスワードはブラウザに配られない
-- ログインのたびに `sessions` に行が増える（開発用の DB なので気にしていない。`pnpm db:seed` で消える）
-- **`Origin` を付けている理由**: Node.js の `fetch`（undici）は、ブラウザと同じく `Sec-Fetch-Mode: cors` を自動で付ける。Better Auth はこのヘッダーを見て「ブラウザからのログイン」とみなし、`Origin` がないと 403（`MISSING_OR_NULL_ORIGIN`）を返す。curl（`Sec-Fetch-*` を付けない）では通るので気づきにくい。アプリのサーバーから `/api/auth/*` を呼ぶときは、ログインでも自分のアプリの Origin を付ける
+このとき分かったこと（Node.js の `fetch` は `Sec-Fetch-Mode: cors` を付けるので、サーバーから `/api/auth/*` を呼ぶときも `Origin` が要る）は、[02 章](02-auth-and-cookies.md#ssr-で-cookie-を転送するときの注意) と 05 章に書いた。
 
 ## API の URL
 
@@ -284,6 +269,6 @@ Turborepo 経由の `pnpm dev` でも渡るよう、[turbo.json](../turbo.json) 
 ## 読むファイル
 
 - Next.js: [app/page.tsx](../apps/next/app/page.tsx)・[app/project-list.tsx](../apps/next/app/project-list.tsx)・[app/layout.tsx](../apps/next/app/layout.tsx)・[next.config.ts](../apps/next/next.config.ts)
-- TanStack Start: [src/routes/index.tsx](../apps/tanstack/src/routes/index.tsx)・[src/server/projects.ts](../apps/tanstack/src/server/projects.ts)・[src/routes/\_\_root.tsx](../apps/tanstack/src/routes/__root.tsx)・[src/router.tsx](../apps/tanstack/src/router.tsx)
+- TanStack Start: [src/routes/\_authed/index.tsx](../apps/tanstack/src/routes/_authed/index.tsx)・[src/server/projects.ts](../apps/tanstack/src/server/projects.ts)・[src/routes/\_\_root.tsx](../apps/tanstack/src/routes/__root.tsx)・[src/router.tsx](../apps/tanstack/src/router.tsx)
 - React Router: [app/routes.ts](../apps/react-router/app/routes.ts)・[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)・[app/root.tsx](../apps/react-router/app/root.tsx)・[react-router.config.ts](../apps/react-router/react-router.config.ts)
 - 公式のドキュメント: Next.js は `apps/next/node_modules/next/dist/docs/`（インストールした版に同梱）、[TanStack Start の Execution Model](https://tanstack.com/start/latest/docs/framework/react/guide/execution-model)、[React Router の Testing](https://reactrouter.com/start/framework/testing)

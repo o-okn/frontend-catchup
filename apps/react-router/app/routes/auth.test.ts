@@ -1,0 +1,140 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { action as loginAction } from "./login";
+import { action as logoutAction } from "./logout";
+import { loader as homeLoader } from "./home";
+
+// loader・action は Request を受けて Response（か値）を返すただの関数なので、そのまま呼べる。
+// 使わない引数（params・context など）は省く
+type Args = Parameters<typeof homeLoader>[0];
+const args = (request: Request) => ({ request }) as Args;
+
+const fetchMock = vi.fn<typeof fetch>();
+
+beforeEach(() => vi.stubGlobal("fetch", fetchMock));
+afterEach(() => {
+  vi.unstubAllGlobals();
+  fetchMock.mockReset();
+});
+
+async function thrown(promise: Promise<unknown>): Promise<unknown> {
+  try {
+    await promise;
+  } catch (error) {
+    return error;
+  }
+  throw new Error("投げなかった");
+}
+
+test("未ログインなら、元の URL を redirect に付けてログイン画面へ", async () => {
+  fetchMock.mockResolvedValue(Response.json(null));
+  const res = await thrown(
+    homeLoader(args(new Request("http://localhost:3003/?page=2"))),
+  );
+  expect(res).toBeInstanceOf(Response);
+  const location = (res as Response).headers.get("location");
+  expect(location).toBe("/login?redirect=%2F%3Fpage%3D2");
+});
+
+test("ログイン中なら、Cookie を転送して一覧を取る", async () => {
+  fetchMock
+    .mockResolvedValueOnce(
+      Response.json({
+        session: { token: "secret" },
+        user: { id: "user-aoi", name: "佐藤 葵", email: "aoi@example.com" },
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ items: [] }));
+  const request = new Request("http://localhost:3003/", {
+    headers: { cookie: "better-auth.session_token=abc.def" },
+  });
+  const result = await homeLoader(args(request));
+  expect(result).toEqual({
+    user: { id: "user-aoi", name: "佐藤 葵", email: "aoi@example.com" },
+    projects: [],
+  });
+  for (const [, init] of fetchMock.mock.calls) {
+    expect(new Headers(init?.headers).get("cookie")).toBe(
+      "better-auth.session_token=abc.def",
+    );
+  }
+});
+
+function loginRequest(values: Record<string, string>) {
+  return new Request("http://localhost:3003/login", {
+    method: "POST",
+    headers: { origin: "http://localhost:3003" },
+    body: new URLSearchParams(values),
+  });
+}
+
+test("ログインできる: API の Set-Cookie を載せて元のページへ戻す", async () => {
+  const setCookie =
+    "better-auth.session_token=abc.def; Max-Age=604800; Path=/; HttpOnly; SameSite=Lax";
+  fetchMock.mockResolvedValue(
+    new Response("{}", { headers: { "set-cookie": setCookie } }),
+  );
+  const res = (await loginAction(
+    args(
+      loginRequest({
+        email: "aoi@example.com",
+        password: "password1234",
+        redirect: "/?page=2",
+      }),
+    ),
+  )) as Response;
+  expect(res.status).toBe(302);
+  expect(res.headers.get("location")).toBe("/?page=2");
+  expect(res.headers.getSetCookie()).toEqual([setCookie]);
+
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://localhost:8787/api/auth/sign-in/email");
+  expect(new Headers(init?.headers).get("origin")).toBe("http://localhost:3003");
+});
+
+test("パスワードが違えば 401 とエラーを返す", async () => {
+  fetchMock.mockResolvedValue(new Response("{}", { status: 401 }));
+  const result = await loginAction(
+    args(loginRequest({ email: "aoi@example.com", password: "wrong" })),
+  );
+  expect(result).toMatchObject({
+    data: { error: "メールアドレスかパスワードが違います" },
+    init: { status: 401 },
+  });
+});
+
+test("外のサイトには戻さない", async () => {
+  fetchMock.mockResolvedValue(new Response("{}"));
+  const res = (await loginAction(
+    args(
+      loginRequest({
+        email: "a",
+        password: "b",
+        redirect: "https://evil.example.com",
+      }),
+    ),
+  )) as Response;
+  expect(res.headers.get("location")).toBe("/");
+});
+
+test("ログアウトできる: Cookie と Origin を付けて API を呼び、Cookie を消してログイン画面へ", async () => {
+  const setCookie = "better-auth.session_token=; Max-Age=0; Path=/; HttpOnly";
+  fetchMock.mockResolvedValue(
+    new Response("{}", { headers: { "set-cookie": setCookie } }),
+  );
+  const request = new Request("http://localhost:3003/logout", {
+    method: "POST",
+    headers: {
+      cookie: "better-auth.session_token=abc.def",
+      origin: "http://localhost:3003",
+    },
+  });
+  const res = await logoutAction(args(request));
+  expect(res.headers.get("location")).toBe("/login");
+  expect(res.headers.getSetCookie()).toEqual([setCookie]);
+
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://localhost:8787/api/auth/sign-out");
+  const sent = new Headers(init?.headers);
+  expect(sent.get("cookie")).toBe("better-auth.session_token=abc.def");
+  expect(sent.get("origin")).toBe("http://localhost:3003");
+});
