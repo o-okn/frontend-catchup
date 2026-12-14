@@ -80,6 +80,14 @@ pnpm test
 pnpm build
 ```
 
+E2E（同じシナリオを 8 つのアプリに流す Playwright のテスト）は、本番のビルドと API を自分で立てて流す。開発のサーバーは止めておく。仕組みは [docs/11-testing.md](docs/11-testing.md)。
+
+```sh
+pnpm --filter e2e exec playwright install chromium   # 初回だけ
+pnpm build
+pnpm e2e                 # packages/api/e2e.db を作り直し、API と 8 つのアプリを立てて流す
+```
+
 スキーマ（`packages/api/src/db/schema.ts`）を変えたら `pnpm --filter api db:generate` でマイグレーションの SQL を作り、`pnpm db:migrate` で当てる。API の一覧とモノレポの仕組みは [docs/00-overview.md](docs/00-overview.md)。
 
 | アプリ | ポート |
