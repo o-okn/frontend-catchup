@@ -48,7 +48,31 @@ docs/           機能ごとの見比べノート
 
 ## 動かし方
 
-雛形ができたら（issue #1）ここに書く。
+Node.js 24 以上と pnpm 12（`package.json` の `packageManager`。Corepack などで合わせる）が要る。
+
+```sh
+pnpm install
+pnpm db:migrate          # packages/api/local.db にテーブルを作る
+pnpm db:seed             # ユーザー 3 人・プロジェクト 2 つ・タスク 30 件を入れ直す
+pnpm --filter api dev    # API を http://localhost:8787 で立てる
+```
+
+API を遅く・不安定にして、ローディングとエラーの表示を確かめられる。
+
+```sh
+API_DELAY_MS=1500 API_FAILURE_RATE=0.3 pnpm --filter api dev
+```
+
+チェックはルートから流す（中身は Turborepo の `turbo run`）。
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+スキーマ（`packages/api/src/db/schema.ts`）を変えたら `pnpm --filter api db:generate` でマイグレーションの SQL を作り、`pnpm db:migrate` で当てる。API の一覧とモノレポの仕組みは [docs/00-overview.md](docs/00-overview.md)。
 
 | アプリ | ポート |
 | --- | --- |
