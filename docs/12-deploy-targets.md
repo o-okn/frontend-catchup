@@ -245,7 +245,7 @@ pnpm build
 pnpm e2e        # 8 つのアプリを本番のビルドで立てて、同じシナリオを流す（11 章）
 
 # 出力だけで動くか（例: Nuxt）。node_modules のない場所にコピーして立てる
-cp -R apps/nuxt/.output /tmp/nuxt-only/
+mkdir -p /tmp/nuxt-only && cp -R apps/nuxt/.output /tmp/nuxt-only/
 PORT=3004 node /tmp/nuxt-only/.output/server/index.mjs
 
 # Angular は許すホストを渡す（渡さないと 400）
@@ -256,7 +256,7 @@ NITRO_PRESET=cloudflare_module pnpm --filter nuxt-app build   # .output/server/i
 NITRO_PRESET=vercel pnpm --filter solid-app build             # .vercel/output/ ができる
 ```
 
-- `NITRO_PRESET=vercel` のビルドは `apps/nuxt/.vercel/`・`apps/solid/.vercel/` を作る。どちらも `.gitignore` に入っているが、見終わったら消す（Nuxt の `.vercel` は Nuxt の `.gitignore` にないので、`git status` に出る）
+- `NITRO_PRESET=vercel` のビルドは `apps/nuxt/.vercel/`・`apps/solid/.vercel/` を作る。SolidStart の `.vercel` は `.gitignore` に入っているが、Nuxt の `.vercel` は Nuxt の `.gitignore` にもルートの `.gitignore` にもないので、`git status` に出る。見終わったら消す
 - `VERCEL=1` や `CF_PAGES=1` を付けて SvelteKit をビルドすると、`adapter-auto` がアダプターを `pnpm add` で入れる。試すときは別のブランチで
 
 ## 読むファイル
