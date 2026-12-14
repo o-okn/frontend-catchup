@@ -23,15 +23,16 @@ function LoginPage() {
     setPending(true)
     setError(undefined)
     try {
-      // 成功するとサーバー関数が redirect を投げ、useServerFn が遷移する
-      const result = await loginFn({
+      // 成功するとサーバー関数が redirect を投げ、useServerFn が遷移する。
+      // そのときの戻り値は遷移の結果（undefined）で、型の `{ error }` とは違う
+      const result = (await loginFn({
         data: {
           email: String(form.get('email')),
           password: String(form.get('password')),
           redirect,
         },
-      })
-      setError(result.error)
+      })) as { error: string } | undefined
+      setError(result?.error)
     } catch {
       setError('ログインできませんでした')
     } finally {

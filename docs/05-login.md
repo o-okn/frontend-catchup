@@ -157,7 +157,7 @@ export const login = createServerFn({ method: 'POST' })
   })
 ```
 
-- 画面（[src/routes/login.tsx](../apps/tanstack/src/routes/login.tsx)）は、フォームの `onSubmit` で `preventDefault()` して、`useServerFn(login)` で包んだ関数を呼ぶ。サーバー関数が投げた `redirect` は、`useServerFn` がブラウザ側で受け取って遷移する。失敗なら戻り値の `error` を `useState` に入れて出す
+- 画面（[src/routes/login.tsx](../apps/tanstack/src/routes/login.tsx)）は、フォームの `onSubmit` で `preventDefault()` して、`useServerFn(login)` で包んだ関数を呼ぶ。サーバー関数が投げた `redirect` は、`useServerFn` がブラウザ側で受け取って遷移する。失敗なら戻り値の `error` を `useState` に入れて出す。成功したときの戻り値は遷移（`router.navigate`）の結果の `undefined` で、サーバー関数の型（`{ error: string }`）とは違うので、`undefined` もありうるものとして読む
 - フォームは JS が動いてから送られる（JS なしの POST にはならない）。Next.js と React Router との違い
 - `Set-Cookie` の書き写しは `appendResponseHeader('set-cookie', [...])`（`@tanstack/react-start/server`）。配列をそのまま渡せる
 - `validator` はサーバーで動く。サーバー関数は RPC として誰からでも呼べるので、受け取った値の型を確かめる（ブラウザ向けのバンドルからは、`validator` も `handler` も消える）
