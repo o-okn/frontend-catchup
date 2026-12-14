@@ -11,7 +11,10 @@ definePageMeta({
 const route = useRoute()
 const projectId = computed(() => parseId(route.params.projectId))
 
-const { data: project, error, refresh } = await useFetch(() => `/api/projects/${projectId.value}`)
+// key を決めておくと、子のページ（タスクの一覧の担当者の選択肢）が useNuxtData で同じデータを読める
+const { data: project, error, refresh } = await useFetch(() => `/api/projects/${projectId.value}`, {
+  key: () => projectKey(projectId.value),
+})
 
 if (errorStatus(error.value) === 401) {
   await navigateTo({ path: '/login', query: { redirect: route.fullPath } })

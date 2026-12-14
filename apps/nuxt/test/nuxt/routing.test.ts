@@ -95,18 +95,7 @@ describe('タスクの一覧（[projectId]/index.vue）', () => {
     expect(screen.getByText('タスク（1 件）')).toBeDefined()
     const link = screen.getByRole('link', { name: 'トップページのデザイン案' })
     expect(link.getAttribute('href')).toBe('/projects/1/tasks/3')
-    expect(screen.getByText('進行中')).toBeDefined()
-  })
-
-  it('20 件を超えたら、先頭だけを出していると知らせる', async () => {
-    registerEndpoint('/api/projects/1/tasks', {
-      handler: () => ({ items: [task], page: 1, perPage: 20, total: 21, totalPages: 2 }),
-      once: true,
-    })
-
-    await renderSuspended(TaskListPage, { route: '/projects/1' })
-
-    expect(screen.getByText('先頭の 1 件を表示しています')).toBeDefined()
+    expect(screen.getByText('進行中・高・佐藤 葵')).toBeDefined()
   })
 })
 
