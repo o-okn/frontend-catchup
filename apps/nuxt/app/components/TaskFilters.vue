@@ -12,6 +12,7 @@ const props = defineProps<{
 const debounceMs = 300
 
 const route = useRoute()
+const router = useRouter()
 const keyword = useTemplateRef('keyword')
 
 // フォームの中身はこのコンポーネントの状態に持つ（v-model）。URL から直接作ると、遷移が終わって
@@ -43,11 +44,10 @@ onBeforeUnmount(() => clearTimeout(timer))
 async function apply() {
   clearTimeout(timer)
   const next = parseTaskQuery({ ...fields })
-  // replace: 文字を打つたびに履歴を増やさない。パスが同じなので一番上へのスクロールもしない（Nuxt の既定）
-  await navigateTo(
-    { path: route.path, query: toSearchQuery({ ...next, page: undefined }) },
-    { replace: true },
-  )
+  // replace: 文字を打つたびに履歴を増やさない。パスが同じなので一番上へのスクロールもしない（Nuxt の既定）。
+  // navigateTo ではなく router.replace にする: 前の遷移のルートミドルウェア（auth）が動いている間に
+  // navigateTo を呼ぶと、ミドルウェアの戻り値として扱われて遷移しない（続けて選ぶと 2 つ目が消えた）
+  await router.replace({ path: route.path, query: toSearchQuery({ ...next, page: undefined }) })
 }
 
 function onKeyword() {

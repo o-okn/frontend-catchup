@@ -35,7 +35,8 @@ export class TaskFilters implements OnInit {
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   // 項目の値は最初の描画で入れるだけ（[value]="query().q" にすると、URL が変わるたびに
-  // 入力中の文字まで書き換わるため）
+  // 入力中の文字まで書き換わるため）。<option> は [selected]（プロパティ）だとサーバーの HTML に出ないので、
+  // 属性の selected（＝最初に選ばれている項目）にする
   protected initial: TaskQuery = {};
   protected readonly taskStatuses = taskStatuses;
   protected readonly taskSortKeys = taskSortKeys;

@@ -22,7 +22,7 @@
     <select name="status" class="rounded border px-2 py-1">
       <option value="">すべて</option>
       @for (status of taskStatuses; track status) {
-        <option [value]="status" [selected]="status === initial.status">
+        <option [value]="status" [attr.selected]="status === initial.status ? '' : null">
           {{ statusLabel[status] }}
         </option>
       }
@@ -33,7 +33,7 @@
     <select name="assigneeId" class="rounded border px-2 py-1">
       <option value="">すべて</option>
       @for (member of members(); track member.id) {
-        <option [value]="member.id" [selected]="member.id === initial.assigneeId">
+        <option [value]="member.id" [attr.selected]="member.id === initial.assigneeId ? '' : null">
           {{ member.name }}
         </option>
       }
@@ -43,7 +43,7 @@
     並べ替え
     <select name="sort" class="rounded border px-2 py-1">
       @for (key of taskSortKeys; track key) {
-        <option [value]="key" [selected]="key === (initial.sort ?? 'createdAt')">
+        <option [value]="key" [attr.selected]="key === (initial.sort ?? 'createdAt') ? '' : null">
           {{ sortLabel[key] }}
         </option>
       }
@@ -53,7 +53,7 @@
     順
     <select name="order" class="rounded border px-2 py-1">
       <option value="desc">降順</option>
-      <option value="asc" [selected]="initial.order === 'asc'">昇順</option>
+      <option value="asc" [attr.selected]="initial.order === 'asc' ? '' : null">昇順</option>
     </select>
   </label>
   <button type="submit" class="rounded border px-3 py-1">絞り込む</button>
