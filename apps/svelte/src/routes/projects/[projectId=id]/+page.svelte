@@ -24,7 +24,15 @@
 <TaskFilters projectId={params.projectId} members={data.project.members} query={data.query} />
 
 <section>
-	<h2 class="mb-2 font-semibold">タスク（{data.tasks.total} 件）</h2>
+	<div class="mb-2 flex items-center justify-between">
+		<h2 class="font-semibold">タスク（{data.tasks.total} 件）</h2>
+		<a
+			href={resolve('/projects/[projectId=id]/tasks/new', { projectId: params.projectId })}
+			class="text-sm underline"
+		>
+			タスクを作る
+		</a>
+	</div>
 	{#if data.tasks.items.length === 0}
 		<p>
 			{data.tasks.total > 0
