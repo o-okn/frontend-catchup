@@ -5,7 +5,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { fireEvent, render, screen, within } from '@testing-library/angular';
-import { App } from './app';
+import { AuthedLayout } from './authed-layout/authed-layout';
 import { Auth } from './auth';
 import { authGuard } from './auth.guard';
 import { credentialsInterceptor } from './credentials.interceptor';
@@ -121,7 +121,7 @@ describe('ログイン', () => {
 
 describe('ログアウト', () => {
   it('ログアウトしたら、ログイン画面へ移る', async () => {
-    await render(App, { providers });
+    await render(AuthedLayout, { providers });
     const http = TestBed.inject(HttpTestingController);
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     TestBed.inject(Auth).user.set(aoi);

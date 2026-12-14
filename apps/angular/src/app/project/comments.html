@@ -1,0 +1,23 @@
+@if (comments.hasValue()) {
+  @let items = comments.value().items;
+  <h3 class="mb-2 font-semibold">コメント（{{ items.length }} 件）</h3>
+  @if (items.length === 0) {
+    <p class="text-sm text-gray-600">コメントはまだありません</p>
+  } @else {
+    <ul class="space-y-2">
+      @for (comment of items; track comment.id) {
+        <li class="rounded border p-2">
+          <p class="text-sm text-gray-600">{{ comment.author.name }}</p>
+          <p class="whitespace-pre-wrap">{{ comment.body }}</p>
+        </li>
+      }
+    </ul>
+  }
+} @else if (comments.error()) {
+  <p role="alert" class="text-red-600">
+    コメントを読み込めませんでした: {{ errorMessage(comments.error()) }}
+    <button type="button" class="ml-2 underline" (click)="comments.reload()">もう一度</button>
+  </p>
+} @else {
+  <p>コメントを読み込み中…</p>
+}
