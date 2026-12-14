@@ -125,7 +125,7 @@ export async function postComment(
     const state = await failure(res);
     return {
       error: state.fieldErrors?.body
-        ? `コメントを入れてください（${state.fieldErrors.body}）`
+        ? `コメントを確かめてください（${state.fieldErrors.body}）`
         : state.message,
     };
   }

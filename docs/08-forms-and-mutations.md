@@ -138,11 +138,15 @@ const [pending, addPending] = useOptimistic<PendingComment[], PendingComment>([]
   formRef.current?.reset();                 // DOM の操作はすぐ効く
   addPending({ key: crypto.randomUUID(), body });
   const result = await postComment(taskId, body);
-  if (result.error) { setError(result.error); /* 打った文を入力欄に戻す */ }
+  if (result.error) {
+    setError(result.error);
+    setFailed((prev) => ({ body, count: (prev?.count ?? 0) + 1 }));  // textarea の defaultValue と key に使う
+  }
 }}>
 ```
 
 - transition の中では `useState` の更新は終わるまで反映されないが、`useOptimistic` と DOM の操作（`reset()`）はすぐ効く
+- 失敗したとき打った文を戻すのも、作成・編集のフォームと同じく **初期値（`defaultValue`）で戻す**。DOM に `value` を入れ直しても、action が終わったときの React のフォームのリセットで消える（レビューで指摘されて直した。同じ文でまた失敗しても戻るよう、失敗の回数を `key` にしている）
 - 投稿のボタンは押せないようにしていない。送った瞬間に入力が空になり、`required` が空の送信を止めるので、続けて押しても 2 件目は送られない
 
 ### 書いた後: `revalidatePath`

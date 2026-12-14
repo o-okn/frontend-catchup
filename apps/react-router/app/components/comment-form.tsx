@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import type { FormFailure } from "~/lib/task-form";
 
@@ -19,9 +19,14 @@ export function CommentForm({
   const error =
     fetcher.data?.ok === false ? fetcher.data : busy ? undefined : failure;
 
+  // 送った回数。失敗した本文を戻す textarea の key に混ぜ、同じ本文でまた失敗しても作り直す
+  const [attempt, setAttempt] = useState(0);
   // 送り始めたら入力を空にする。fetcher.Form の onSubmit で空にすると、送る中身まで空になる
   useEffect(() => {
-    if (fetcher.state === "submitting") formRef.current?.reset();
+    if (fetcher.state === "submitting") {
+      formRef.current?.reset();
+      setAttempt((n) => n + 1);
+    }
   }, [fetcher.state]);
 
   return (
@@ -47,7 +52,7 @@ export function CommentForm({
             required
             rows={3}
             // 失敗したら、送った文を入力欄に戻す
-            key={error?.values?.body}
+            key={`${attempt}:${error?.values?.body ?? ""}`}
             defaultValue={error?.values?.body}
             className="rounded border border-zinc-300 px-2 py-1"
           />
@@ -55,7 +60,7 @@ export function CommentForm({
         {error && (
           <p role="alert" className="text-red-700">
             {error.fieldErrors.body
-              ? `コメントを入れてください（${error.fieldErrors.body}）`
+              ? `コメントを確かめてください（${error.fieldErrors.body}）`
               : error.message}
           </p>
         )}

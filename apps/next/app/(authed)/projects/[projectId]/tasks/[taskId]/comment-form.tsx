@@ -19,6 +19,9 @@ export function CommentForm({
     (current, comment) => [...current, comment],
   );
   const [error, setError] = useState<string>();
+  // 失敗した本文と、失敗の回数（key にして textarea を作り直す）。
+  // React は action が終わるとフォームを初期値に戻すので、DOM に入れ直しても消える。初期値（defaultValue）として戻す
+  const [failed, setFailed] = useState<{ body: string; count: number }>();
   const formRef = useRef<HTMLFormElement>(null);
   return (
     <>
@@ -51,11 +54,9 @@ export function CommentForm({
           const result = await postComment(taskId, body);
           if (result.error) {
             setError(result.error);
-            // 失敗したら、打った文を入力欄に戻す（送信中のコメントは transition が終わると消える）
-            const field = formRef.current?.elements.namedItem("body");
-            if (field instanceof HTMLTextAreaElement && !field.value) {
-              field.value = body;
-            }
+            setFailed((prev) => ({ body, count: (prev?.count ?? 0) + 1 }));
+          } else {
+            setFailed(undefined);
           }
         }}
         className="mt-3 flex flex-col gap-2"
@@ -63,9 +64,11 @@ export function CommentForm({
         <label className="flex flex-col gap-1 text-sm">
           コメント
           <textarea
+            key={failed?.count ?? 0}
             name="body"
             required
             rows={3}
+            defaultValue={failed?.body}
             className="rounded border border-zinc-300 px-2 py-1"
           />
         </label>

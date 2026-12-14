@@ -79,7 +79,7 @@ export function CommentForm({
         {(failed || mutation.isError) && (
           <p role="alert" className="text-red-700">
             {failed?.fieldErrors.body
-              ? `コメントを入れてください（${failed.fieldErrors.body}）`
+              ? `コメントを確かめてください（${failed.fieldErrors.body}）`
               : (failed?.message ?? 'コメントを投稿できませんでした')}
           </p>
         )}
