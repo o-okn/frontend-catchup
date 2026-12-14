@@ -261,7 +261,7 @@ export const params = defineParams({
 // apps/angular/src/app/app.routes.ts（抜粋）
 export const routes: Routes = [
   { path: 'login', component: Login },
-  { path: 'navigation-error', loadComponent: () => import('./navigation-error/navigation-error').then((m) => m.NavigationError) },
+  { path: 'navigation-error', component: NavigationError },   // 失敗の受け皿なので遅延読み込みにしない
   {
     path: '', component: AuthedLayout, canActivate: [authGuard],   // ログイン後の枠。URL には出ない
     children: [

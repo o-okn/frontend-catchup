@@ -3,15 +3,12 @@ import { AuthedLayout } from './authed-layout/authed-layout';
 import { authGuard } from './auth.guard';
 import { idParam } from './id-param';
 import { Login } from './login/login';
+import { NavigationError } from './navigation-error/navigation-error';
 
 export const routes: Routes = [
   { path: 'login', component: Login, title: 'ログイン' },
-  {
-    path: 'navigation-error',
-    loadComponent: () =>
-      import('./navigation-error/navigation-error').then((m) => m.NavigationError),
-    title: '読み込めませんでした',
-  },
+  // 遷移の失敗の受け皿なので遅延読み込みにしない（チャンクが読めない失敗のとき、ここへの遷移まで失敗して繰り返さないように）
+  { path: 'navigation-error', component: NavigationError, title: '読み込めませんでした' },
   {
     // ログイン後の枠。path が空なので URL には出ない。ガードは枠に入るときに 1 回だけ動く
     path: '',
