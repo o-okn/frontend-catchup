@@ -8,7 +8,7 @@
 - HTML はサーバーで作る（SSR）。API を呼ぶのはアプリのサーバー
 - `pnpm dev`・`build`・`typecheck`・`test`・`lint` をルートの Turborepo から流せる
 
-ログインの画面はまだない（[#7](https://github.com/o-okn/frontend-catchup/issues/7) で作る）。API はログインが要るので、いまは**アプリのサーバーがシードの 1 人目（`aoi@example.com`）としてログインし、その Cookie で API を呼ぶ**仮の仕組みで動かしている（後述の「[仮のログイン](#仮のログイン-7-で消す)」）。
+API はログインが要る。この章を書いたときは、アプリのサーバーがシードの 1 人目としてログインする仮の仕組みで動かしていたが、[#7](https://github.com/o-okn/frontend-catchup/issues/7) で本物のログインに置き換えた（[05-login.md](05-login.md)）。この章のコードの抜粋は、ログインまわりを省いている。
 
 ## 素の TS ならこう
 
@@ -18,7 +18,7 @@
 
 1. 同じ画面のコードをサーバーでも動かして HTML を作る
 2. サーバーで取ったデータを HTML に埋めてブラウザに渡し、ブラウザでもう一度取らずに済ませる（ハイドレーション）
-3. ブラウザに配ってはいけないコード（秘密の値・API の URL の内側・仮のログインのパスワード）を分ける
+3. ブラウザに配ってはいけないコード（秘密の値・API の URL の内側・Cookie を転送する処理）を分ける
 
 4 つのフレームワークは、この 3 つをそれぞれのやり方で肩代わりする。違いが一番出るのは 2 と 3 で、「サーバーで動くコードをどう見分けるか」が 4 つで全部違う。
 
@@ -64,9 +64,9 @@ apps/nuxt/                          apps/solid/
 │   └── assets/css/main.css         │   ├── routes/
 ├── server/            ← Nitro      │   │   └── index.tsx    ← /
 │   ├── api/projects.get.ts         │   ├── components/ProjectList.tsx
-│   └── utils/dev-session.ts        │   └── lib/
+│   └── utils/api.ts                │   └── lib/
 ├── test/nuxt/index.test.ts         │       ├── projects.ts  ← query + "use server"
-├── nuxt.config.ts                  │       └── dev-session.ts
+├── nuxt.config.ts                  │       └── server/session.ts
 └── vitest.config.ts                ├── vite.config.ts
                                     └── vitest.config.ts
 
@@ -74,7 +74,7 @@ apps/svelte/                        apps/angular/
 ├── src/                            ├── src/
 │   ├── app.html       ← <html>     │   ├── index.html          ← <html>
 │   ├── env.ts         ← 環境変数   │   ├── main.ts             ← ブラウザの入口
-│   ├── lib/server/dev-session.ts   │   ├── main.server.ts      ← サーバーの入口
+│   ├── lib/server/session.ts       │   ├── main.server.ts      ← サーバーの入口
 │   └── routes/                     │   ├── server.ts           ← Express のサーバー
 │       ├── +layout.svelte ← 枠     │   └── app/
 │       ├── +page.server.ts ← データ│       ├── app.ts / app.html   ← ルートのコンポーネント
@@ -84,7 +84,7 @@ apps/svelte/                        apps/angular/
 └── eslint.config.js                │       ├── app.routes.server.ts← ルートごとの描画方式
                                     │       ├── projects/projects.ts・.html・.spec.ts
                                     │       ├── api-url.ts
-                                    │       └── dev-session.interceptor.ts
+                                    │       └── credentials.interceptor.ts
                                     └── angular.json
 ```
 
@@ -125,7 +125,7 @@ Angular だけはもう 1 つ、[app.routes.server.ts](../apps/angular/src/app/a
 export default defineEventHandler(async (event) => {
   const { apiUrl } = useRuntimeConfig(event)
   const client = createClient(apiUrl, {
-    headers: { cookie: await devSessionCookie(apiUrl, getRequestURL(event).origin) },
+    headers: { cookie: requestCookie(event) }, // ブラウザの Cookie を転送（05 章）
   })
   const res = await client.api.projects.$get()
   // ...
@@ -150,10 +150,9 @@ const { data, status, error } = await useFetch('/api/projects')
 
 ```ts
 // apps/solid/src/lib/projects.ts
-export const getProjects = query(async () => {
+export const getProjects = query(async (path: string) => {
   "use server";
-  const apiUrl = process.env.API_URL ?? "http://localhost:8787";
-  const origin = new URL(getRequestEvent()!.request.url).origin;
+  const client = createClient(apiUrl(), { headers: { cookie: requestCookie() } }); // 05 章
   // ... API を呼んで items を返す
 }, "projects");
 ```
@@ -162,10 +161,10 @@ export const getProjects = query(async () => {
 
 ```tsx
 // apps/solid/src/routes/index.tsx
-export const route = { preload: () => getProjects() } satisfies RouteDefinition;
+export const route = { preload: ({ location }) => getProjects(location.pathname) } satisfies RouteDefinition;
 
 export default function Home() {
-  const projects = createAsync(() => getProjects());
+  const projects = createAsync(() => getProjects(location.pathname));
   // <ErrorBoundary> と <Suspense> の中で projects() を読む
 }
 ```
@@ -178,9 +177,9 @@ export default function Home() {
 
 ```ts
 // apps/svelte/src/routes/+page.server.ts
-export const load: PageServerLoad = async ({ url }) => {
+export const load: PageServerLoad = async ({ request }) => {
 	const client = createClient(API_URL, {
-		headers: { cookie: await devSessionCookie(API_URL, url.origin) }
+		headers: { cookie: requestCookie(request) } // ブラウザの Cookie を転送（05 章）
 	});
 	const res = await client.api.projects.$get();
 	if (res.status !== 200) {
@@ -220,14 +219,13 @@ export class Projects {
 }
 ```
 
-サーバーとブラウザの違いは **DI（依存性注入）の設定**で出す。[app.config.ts](../apps/angular/src/app/app.config.ts) が両方で使う設定、[app.config.server.ts](../apps/angular/src/app/app.config.server.ts) がそれにサーバーだけの設定を `mergeApplicationConfig` で重ねたもの。仮のログインの Cookie を付ける HTTP インターセプターは、サーバーの設定にだけ入れている。
+サーバーとブラウザの違いは **DI（依存性注入）の設定**で出す。[app.config.ts](../apps/angular/src/app/app.config.ts) が両方で使う設定、[app.config.server.ts](../apps/angular/src/app/app.config.server.ts) がそれにサーバーだけの設定を `mergeApplicationConfig` で重ねたもの。この章を書いたときは、仮のログインの Cookie を付ける HTTP インターセプターをサーバーの設定にだけ入れていた（#7 で共通の設定に移した。[05-login.md](05-login.md)）。
 
 ```ts
 // apps/angular/src/app/app.config.server.ts
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
-    provideHttpClient(withInterceptors([devSessionInterceptor])),
     { provide: API_URL, useFactory: () => { /* process.env.API_URL を読み、TransferState でブラウザに渡す */ } },
   ],
 };
@@ -247,7 +245,7 @@ const serverConfig: ApplicationConfig = {
 | エラー | `error`（サーバールートの `createError` の `message` は `error.data` に入る） | `<ErrorBoundary>` | `error()` → `+error.svelte` | `error()` |
 | API の URL | `NUXT_API_URL`（`runtimeConfig.apiUrl`） | `API_URL` | `API_URL`（`src/env.ts`） | `API_URL`（サーバーで読んでブラウザへ） |
 
-Angular だけ「画面の中の遷移で、ブラウザが API を直接呼ぶ」。他の 3 つはブラウザもアプリのサーバーを経由する。そのため #7 では、Angular だけブラウザからの Cookie（`credentials: 'include'`、[02-auth-and-cookies.md](02-auth-and-cookies.md) の SPA の形）とサーバーからの Cookie の転送の両方を扱うことになる。
+Angular だけ「画面の中の遷移で、ブラウザが API を直接呼ぶ」。他の 3 つはブラウザもアプリのサーバーを経由する。そのため #7（[05-login.md](05-login.md)）では、Angular だけブラウザからの Cookie（`credentials: 'include'`、[02-auth-and-cookies.md](02-auth-and-cookies.md) の SPA の形）とサーバーからの Cookie の転送の両方を扱うことになる。
 
 ## React の 3 つとの違い
 
@@ -293,21 +291,9 @@ Angular は、React の 3 つとも他の 3 つとも構成の考え方が違う
 6. **コンポーネントがクラス。** `@Component` のデコレーターと `.html` のテンプレート。状態は signal（`signal`・`computed`・`httpResource`）で持つ。NgModule と zone.js は使わない（いまの既定）
 7. **テストは CLI が持つ。** `ng test` が Vitest をビルドの設定ごと動かし、`TestBed` でコンポーネントを DI ごと組み立てる。他のアプリは `vitest` を直接呼ぶ
 
-## 仮のログイン（#7 で消す）
+## 仮のログイン（#7 で置き換えた）
 
-API はログインが要るが、ログインの画面は #7 で作る。それまでは、アプリのサーバーが**リクエストのたびに** `aoi@example.com` / `password1234` で `POST /api/auth/sign-in/email` し、`Set-Cookie` の `name=value` を `Cookie` にして API を呼ぶ。API には手を入れていない。
-
-| アプリ | 仮のログインのファイル | 呼んでいるところ |
-| --- | --- | --- |
-| Nuxt | [server/utils/dev-session.ts](../apps/nuxt/server/utils/dev-session.ts) | [server/api/projects.get.ts](../apps/nuxt/server/api/projects.get.ts) |
-| SolidStart | [src/lib/dev-session.ts](../apps/solid/src/lib/dev-session.ts) | [src/lib/projects.ts](../apps/solid/src/lib/projects.ts)（`"use server"` の中） |
-| SvelteKit | [src/lib/server/dev-session.ts](../apps/svelte/src/lib/server/dev-session.ts) | [src/routes/+page.server.ts](../apps/svelte/src/routes/+page.server.ts) |
-| Angular | [src/app/dev-session.interceptor.ts](../apps/angular/src/app/dev-session.interceptor.ts) | [app.config.server.ts](../apps/angular/src/app/app.config.server.ts) の `withInterceptors`。加えて [app.config.ts](../apps/angular/src/app/app.config.ts) の `withHttpTransferCacheOptions({ includeRequestsWithAuthHeaders: true })` |
-
-- どれもサーバー専用の場所にあり、ビルドしたブラウザ向けの出力（`.output/public`・`.svelte-kit/output/client`・`dist/angular/browser`）にパスワードが入っていないことを確かめた
-- **ログインのリクエストに自分のアプリの `Origin` を付けている。** Node.js の `fetch`（undici）は `Sec-Fetch-Mode: cors` を自動で付けるので、Better Auth はブラウザからのログインとみなし、`Origin` がないと 403（`MISSING_OR_NULL_ORIGIN`）を返す（curl は付けないので通る）。`Origin` は受け取ったリクエストの URL から作る（Nuxt は `getRequestURL(event).origin`、SolidStart は `getRequestEvent()`、SvelteKit は `load` の `url`、Angular は `inject(REQUEST)`）。既定の `WEB_ORIGINS` に 3004〜3007 が入っているので通る
-- **Angular の転送キャッシュ**: `HttpClient` は `Cookie` ヘッダーの付いたリクエストを既定では転送キャッシュに入れない（ユーザーごとの応答をキャッシュしないため）。インターセプターが付けた `Cookie` も対象になるので、そのままだとブラウザがもう一度 API を呼び、ブラウザには Cookie がないので 401 になる。仮に `includeRequestsWithAuthHeaders: true` にした。描画の方式を `Server` にしていて HTML は共有のキャッシュに乗らないので、他のユーザーに見えることはない。#7 で本物の Cookie にするとき、このままにするか、ブラウザで取り直す（`credentials: 'include'`）かを決める
-- #7 では、各アプリのこのファイルを消し、呼んでいるところを「受け取ったリクエストの `Cookie` を転送する」に置き換える（[02-auth-and-cookies.md](02-auth-and-cookies.md) の「SSR で Cookie を転送するときの注意」）
+この章の PR では、ログインの画面がまだなかったので、アプリのサーバーがリクエストのたびにシードの 1 人目でログインし、その Cookie で API を呼んでいた（各アプリの `dev-session` のファイル）。[#7](https://github.com/o-okn/frontend-catchup/issues/7) でそれを消し、ブラウザから来たリクエストの `Cookie` を転送する本物のログインにした。中身は [05-login.md](05-login.md)。
 
 ## テスト
 
