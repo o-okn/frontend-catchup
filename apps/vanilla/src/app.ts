@@ -3,6 +3,7 @@ import { h } from './lib/dom.ts'
 import { createRouter } from './lib/router.ts'
 import { session } from './lib/session.ts'
 import { labReactivityPage } from './pages/lab-reactivity.ts'
+import { labStylingPage } from './pages/lab-styling.ts'
 import { authed } from './pages/layout.ts'
 import { loginPage } from './pages/login.ts'
 import { notFoundPage } from './pages/not-found.ts'
@@ -21,6 +22,7 @@ export const startApp = async (root: HTMLElement, api: Api) => {
       { path: '/projects/:projectId', page: authed(api, tasksPage(api)) },
       // API を呼ばない実験のページなので、ログインは要らない（authed で包まない）
       { path: '/lab/reactivity', page: labReactivityPage },
+      { path: '/lab/styling', page: labStylingPage },
     ],
   })
 

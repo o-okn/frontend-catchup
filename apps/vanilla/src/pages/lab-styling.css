@@ -1,0 +1,47 @@
+/*
+ * /lab/styling の「コンポーネント」のスタイル（docs/14-styling.md）。
+ * 素の CSS にはスコープがないので、BEM（Block__Element--Modifier）の名前でぶつからないようにする。
+ * 親（lab-styling）と子（lab-card）で同じ「title」「meta」を使っても、ブロック名が違うので別のクラスになる。
+ */
+.lab-styling__title {
+  color: #1d4ed8;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.lab-styling__note {
+  color: #4b5563;
+}
+
+.lab-styling__cards {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* 親から子の要素に届かせる。スコープがないので、ただの子孫セレクタで届く（届いてしまう） */
+.lab-styling__cards .lab-card__meta {
+  text-decoration: underline;
+}
+
+.lab-card {
+  border: 2px solid #d1d5db;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  text-align: left;
+}
+
+.lab-card--selected {
+  background: #fef3c7;
+}
+
+.lab-card__title {
+  color: #15803d;
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.lab-card__meta {
+  font-size: 0.75rem;
+  color: #6b7280;
+}

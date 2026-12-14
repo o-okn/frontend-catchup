@@ -1,0 +1,5 @@
+/* 実験のページ（/lab/styling）の「グローバル」のスタイル。どの要素にも当たりうる */
+.lab-note {
+  color: #b91c1c;
+  font-style: italic;
+}
