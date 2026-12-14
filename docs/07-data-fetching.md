@@ -633,7 +633,7 @@ flowchart LR
 | SvelteKit | なし（先読みだけ） | なし | `load` の結果を HTML に入れる（`__data.json` と同じ形） | 使っていない |
 | Angular | なし | なし | `HttpClient` の転送キャッシュ（`TransferState`） | 使っていない |
 
-React の 3 つの「サーバーからブラウザへの受け渡し」は、この章では確かめていない。
+React の 3 つの「サーバーからブラウザへの受け渡し」は、この章では確かめていない（[10 章](10-rendering.md#観察-1-サーバーが返す-html)で確かめた。Next.js は RSC Payload、TanStack Start はルーターの dehydrate、React Router は turbo-stream）。
 
 Nuxt・SolidStart・SvelteKit・Angular の 4 つとも、**サーバーにはキャッシュを置いていない**。データはユーザーごと（API が Cookie で判断する）なので、全員で共有するキャッシュには向かない。HTTP のキャッシュ（`Cache-Control`）も使っていない。4 つの中でブラウザのメモリに置くのは SolidStart だけで、TanStack Start のルーターのキャッシュ（`staleTime 0` で、まず古い結果を出してから読み直す）と Next.js の Client Cache（戻る・進むで使い回す）に近い。
 

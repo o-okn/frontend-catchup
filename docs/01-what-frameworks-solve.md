@@ -190,7 +190,7 @@ list.innerHTML = tasks.map((t) => `<li>${t.title}</li>`).join('')
 
 - **規約**: ファイルベースのルーティングを持つフレームワークは、ページ・レイアウト・データ取得の置き場所を決めている。Angular はコンポーネント・サービス・DI の形を決めている
 - **ページごとの分割**: ファイルベースのルーティングでは、ページごとの分割が自動。Angular はルートの `loadComponent` で分ける
-- **SSR・ハイドレーション・Server Components**: 「レンダリングの方式」の章で比べる。`apps/vanilla` は CSR の基準になる
+- **SSR・ハイドレーション・Server Components**: [10 章（レンダリングの方式）](10-rendering.md)で比べる。`apps/vanilla` は CSR の基準になる
 
 ## 困ったこと 6（おまけ）: ローディング・エラー・二重送信
 
@@ -211,10 +211,10 @@ list.innerHTML = tasks.map((t) => `<li>${t.title}</li>`).join('')
 | データ取得の競合 | 前のリクエストを中断 | データ取得のライブラリ、loader | [07 章](07-data-fetching.md) |
 | ルーティング | History API、パターンの照合、`?next=` | ファイルベースのルーティング、loader、型安全なリンク | [05 章](05-login.md)、[06 章](06-routing-and-layout.md) |
 | XSS | `innerHTML` を使わず `createElement` と `Text` | テンプレートの既定のエスケープ | 各章 |
-| コードの分割 | 自分で決める、1 つのバンドル | 規約、ページごとの分割、SSR | レンダリングの方式、ビルド |
+| コードの分割 | 自分で決める、1 つのバンドル | 規約、ページごとの分割、SSR | [10 章](10-rendering.md)、ビルド |
 | ローディング・エラー・二重送信 | `Load<T>`、`disabled` と状態の確認 | Suspense、フォームの action、送信中の状態 | [06 章](06-routing-and-layout.md)、[08 章](08-forms-and-mutations.md) |
 
-リアクティビティは [09 章](09-reactivity.md)。レンダリングの方式・ビルドの章はまだない（README の「見比べる機能」）。ログインは [05 章](05-login.md)、各フレームワークの生成物は [03 章](03-react-meta-frameworks.md)・[04 章](04-other-meta-frameworks.md)。
+リアクティビティは [09 章](09-reactivity.md)、レンダリングの方式は [10 章](10-rendering.md)。ビルドの章はまだない（README の「見比べる機能」）。ログインは [05 章](05-login.md)、各フレームワークの生成物は [03 章](03-react-meta-frameworks.md)・[04 章](04-other-meta-frameworks.md)。
 
 ## テスト
 
