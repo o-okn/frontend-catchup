@@ -159,6 +159,7 @@ export const login = createServerFn({ method: 'POST' })
 
 - 画面（[src/routes/login.tsx](../apps/tanstack/src/routes/login.tsx)）は、フォームの `onSubmit` で `preventDefault()` して、`useServerFn(login)` で包んだ関数を呼ぶ。サーバー関数が投げた `redirect` は、`useServerFn` がブラウザ側で受け取って遷移する。失敗なら戻り値の `error` を `useState` に入れて出す。成功したときの戻り値は遷移（`router.navigate`）の結果の `undefined` で、サーバー関数の型（`{ error: string }`）とは違うので、`undefined` もありうるものとして読む
 - フォームは JS が動いてから送られる（JS なしの POST にはならない）。Next.js と React Router との違い
+- ログインの前とログアウトの後に `router.clearCache()` を呼ぶ。TanStack Router はブラウザの中に loader の結果をキャッシュし（既定で 5 分残る）、古いデータをまず描画してから裏で読み直すので、同じタブでユーザー A がログアウトして B でログインすると、B の画面に A のプロジェクトが一瞬出る。Next.js（サーバーで毎回描画）と React Router（遷移のたびに loader を実行）ではこの問題は起きない
 - `Set-Cookie` の書き写しは `appendResponseHeader('set-cookie', [...])`（`@tanstack/react-start/server`）。配列をそのまま渡せる
 - `validator` はサーバーで動く。サーバー関数は RPC として誰からでも呼べるので、受け取った値の型を確かめる（ブラウザ向けのバンドルからは、`validator` も `handler` も消える）
 - `@tanstack/react-start/server` を import したファイルの関数を、サーバー関数の外に export すると、ブラウザ向けのバンドルに入ってしまい、`vite build` が「Import denied in client environment」で止まる。Cookie を読むヘルパーは export せず、サーバー関数の中だけで使った
@@ -227,7 +228,7 @@ curl などで `Origin` なしに POST すると、API が 403 を返し、画�
 
 ### 戻り先は自分のアプリの中だけ
 
-`/login?redirect=https://evil.example.com` を踏ませて、ログイン後に外のサイトへ飛ばす（オープンリダイレクト）のを防ぐため、`/` で始まり `//`・`/\` で始まらないものだけを通し、それ以外は `/` にした（各アプリの `safeRedirect`）。3 つとも同じ関数を持っているが、CLAUDE.md の「共通化のための抽象を作らない」に従って、アプリごとに置いた。
+`/login?redirect=https://evil.example.com` を踏ませて、ログイン後に外のサイトへ飛ばす（オープンリダイレクト）のを防ぐため、`/` で始まり `//` で始まらず、制御文字（タブ・改行など）と `\` を含まないものだけを通し、それ以外は `/` にした（各アプリの `safeRedirect`）。ブラウザは URL を解析するとき（WHATWG URL）にタブ・改行を取り除き、`\` を `/` とみなすので、`/\t/evil.example.com` や `/\evil.example.com` は `//evil.example.com`（別のホスト）になる。先頭の文字だけを見ていると、これを通してしまう。3 つとも同じ関数を持っているが、CLAUDE.md の「共通化のための抽象を作らない」に従って、アプリごとに置いた。
 
 ### セッションの延長の `Set-Cookie` は書き写していない
 
