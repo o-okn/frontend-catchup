@@ -63,6 +63,9 @@ describe('遅延と失敗のスイッチ', () => {
     expect(
       loadEnv({ WEB_ORIGINS: 'http://localhost:5173, https://app.example.com' }).WEB_ORIGINS,
     ).toEqual(['http://localhost:5173', 'https://app.example.com'])
+    expect(loadEnv({ WEB_ORIGINS: 'https://app.example.com/' }).WEB_ORIGINS).toEqual([
+      'https://app.example.com',
+    ])
     expect(() => loadEnv({ WEB_ORIGINS: 'not a url' })).toThrow()
     expect(() => loadEnv({ BETTER_AUTH_SECRET: 'short' })).toThrow()
     expect(loadEnv({ API_DELAY_MS: '500', API_FAILURE_RATE: '0.2' })).toMatchObject({

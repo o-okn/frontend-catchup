@@ -14,6 +14,8 @@ const origins = z
       .filter((origin) => origin.length > 0),
   )
   .pipe(z.array(z.url({ protocol: /^https?$/ })).min(1))
+  // ブラウザの Origin ヘッダーは末尾の / やパスを持たないので、比べられる形に揃える
+  .transform((urls) => urls.map((url) => new URL(url).origin))
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
