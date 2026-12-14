@@ -1,0 +1,12 @@
+<button
+  type="button"
+  class="card"
+  [class.selected]="selected()"
+  [style.border-color]="selected() ? accent() : null"
+  data-testid="card"
+  [attr.aria-pressed]="selected()"
+  (click)="picked.emit(id())"
+>
+  <h2 class="title" data-testid="card-title">{{ label() }}</h2>
+  <small class="meta" data-testid="card-meta">子の .meta（{{ mode }}）</small>
+</button>

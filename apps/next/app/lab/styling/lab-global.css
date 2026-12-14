@@ -1,0 +1,5 @@
+/* グローバルの CSS。app/ の下ならどこからでも import でき、読み込んだ後はどのページのどの要素にも当たる */
+.lab-note {
+  color: #b91c1c;
+  font-style: italic;
+}

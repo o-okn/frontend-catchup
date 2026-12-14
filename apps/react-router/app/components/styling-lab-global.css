@@ -1,0 +1,5 @@
+/* /lab/styling のグローバルな CSS。クラス名はそのまま（ハッシュされない）なので、どのコンポーネントの要素にも当たる */
+.lab-note {
+  color: #b91c1c;
+  font-style: italic;
+}

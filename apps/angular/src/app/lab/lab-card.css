@@ -1,0 +1,31 @@
+/* :host はこのコンポーネントのホストの要素（<app-lab-card-…>）。None では書き換えられず、どこにも当たらない */
+:host {
+  display: block;
+}
+
+.card {
+  display: block;
+  width: 100%;
+  border: 2px solid #d1d5db;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  text-align: left;
+}
+
+.card.selected {
+  background: #fef3c7;
+}
+
+.title {
+  margin: 0;
+  color: #15803d;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* 親から子へは CSS のカスタムプロパティで渡す（継承するので Shadow DOM の中にも届く） */
+.meta {
+  font-size: 0.75rem;
+  color: #6b7280;
+  text-decoration: var(--lab-meta-decoration, none);
+}

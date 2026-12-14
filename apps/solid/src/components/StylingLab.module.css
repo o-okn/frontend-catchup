@@ -1,0 +1,26 @@
+.page {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.title {
+  color: #1d4ed8;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.note {
+  color: #4b5563;
+}
+
+.cards {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+/* :global() の中はハッシュにしない。子が付けた素のクラス名 meta に、親から届かせる */
+.cards :global(.meta) {
+  text-decoration: underline;
+}

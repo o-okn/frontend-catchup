@@ -1,0 +1,5 @@
+/* グローバルの CSS。import したモジュールが読まれると、書いたセレクタのまま文書全体に効く（ページを移っても外れない） */
+.lab-note {
+  color: #b91c1c;
+  font-style: italic;
+}
