@@ -19,8 +19,12 @@ export function TaskStatusControl({
   const shown =
     taskStatuses.find((value) => value === sending) ?? status;
   const busy = fetcher.state !== "idle";
-  const error =
-    fetcher.data?.ok === false ? fetcher.data : busy ? undefined : failure;
+  // 送っている間は前の失敗を出さない（fetcher.data は次の送信の間も前の結果のまま）
+  const error = busy
+    ? undefined
+    : fetcher.data?.ok === false
+      ? fetcher.data
+      : failure;
   return (
     <fetcher.Form method="post" className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="intent" value="status" />

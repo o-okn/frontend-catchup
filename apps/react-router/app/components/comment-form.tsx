@@ -16,8 +16,12 @@ export function CommentForm({
   const formRef = useRef<HTMLFormElement>(null);
   const sending = fetcher.formData?.get("body");
   const busy = fetcher.state !== "idle";
-  const error =
-    fetcher.data?.ok === false ? fetcher.data : busy ? undefined : failure;
+  // 送っている間は前の失敗を出さない（fetcher.data は次の送信の間も前の結果のまま）
+  const error = busy
+    ? undefined
+    : fetcher.data?.ok === false
+      ? fetcher.data
+      : failure;
 
   // 送った回数。失敗した本文を戻す textarea の key に混ぜ、同じ本文でまた失敗しても作り直す
   const [attempt, setAttempt] = useState(0);
