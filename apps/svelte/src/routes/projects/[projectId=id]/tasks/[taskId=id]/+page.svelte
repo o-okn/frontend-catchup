@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { refreshAll } from '$app/navigation';
 	import { priorityLabel, statusLabel } from '#lib/labels.js';
 	import type { PageProps } from './$types';
 
@@ -57,6 +58,8 @@
 	{:catch err}
 		<p role="alert" class="text-red-600">
 			コメントを読み込めませんでした: {messageOf(err)}
+			<!-- このページの load が動き直し、新しい Promise が届く -->
+			<button type="button" class="ml-2 underline" onclick={() => refreshAll()}>もう一度</button>
 		</p>
 	{/await}
 </section>
