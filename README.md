@@ -138,7 +138,7 @@ pnpm perf:build          # ビルドの時間（turbo のキャッシュを外�
 pnpm perf                # JS の量と Lighthouse（pnpm perf js-size・pnpm perf lighthouse で片方だけ）
 ```
 
-React Router のページは雛形のまま Google Fonts を読むので、`pnpm perf` は fonts.googleapis.com に通信する（外部への通信はこれだけ）。
+React Router のページは雛形のまま Google Fonts を読むので、`pnpm perf` は Google Fonts（fonts.googleapis.com・fonts.gstatic.com）に通信する（外部への通信はこれだけ）。
 
 ### スキーマを変えたら
 
