@@ -5,7 +5,7 @@ import { createError } from 'h3'
 import { parseId } from '~/utils/parse-id'
 import ProjectPage from '~/pages/projects/[projectId].vue'
 import TaskListPage from '~/pages/projects/[projectId]/index.vue'
-import TaskPage from '~/pages/projects/[projectId]/tasks/[taskId].vue'
+import TaskPage from '~/pages/projects/[projectId]/tasks/[taskId]/index.vue'
 
 const project = {
   id: 1,
@@ -99,7 +99,7 @@ describe('タスクの一覧（[projectId]/index.vue）', () => {
   })
 })
 
-describe('タスクの詳細（tasks/[taskId].vue）', () => {
+describe('タスクの詳細（tasks/[taskId]/index.vue）', () => {
   it('本文とコメントを出す', async () => {
     registerEndpoint('/api/tasks/3', { handler: () => task, once: true })
     registerEndpoint('/api/tasks/3/comments', {

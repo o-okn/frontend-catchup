@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { createClient } from 'api/client'
+import { createClient, type ErrorBody } from 'api/client'
 
 export type User = { id: string; name: string; email: string }
 
@@ -33,4 +33,23 @@ export const copySetCookie = (event: H3Event, res: Response): void => {
   for (const cookie of res.headers.getSetCookie()) {
     appendResponseHeader(event, 'set-cookie', cookie)
   }
+}
+
+// 書き込み用の API クライアント。Cookie に加えて、ブラウザが付けた Origin も API に渡す
+// （知らない Origin からの変更は API にも断らせる）
+export const mutationClient = (event: H3Event) =>
+  createClient(apiUrlOf(event), { headers: { cookie: requestCookie(event), ...requestOrigin(event) } })
+
+// 書き込みの失敗を、同じステータスとフォームに出す形の本文（FormFailure）で返す。
+// 401 はそのまま 401（ページがログイン画面へ移す）
+export const formFailure = async (
+  event: H3Event,
+  res: { status: number; json: () => Promise<unknown> },
+): Promise<FormFailure> => {
+  const body = (await res.json().catch(() => null)) as ErrorBody | null
+  if (res.status === 401) {
+    throw createError({ statusCode: 401, message: body?.error.message ?? 'ログインしてください' })
+  }
+  setResponseStatus(event, res.status)
+  return toFormFailure(res.status, body?.error.issues)
 }

@@ -36,7 +36,10 @@ const pageTo = (n: number) => ({
       <button type="button" class="ml-2 underline" @click="refresh()">もう一度</button>
     </div>
     <section v-else-if="data" :aria-busy="status === 'pending'" :class="{ 'opacity-50': status === 'pending' }">
-      <h2 class="mb-2 font-semibold">タスク（{{ data.total }} 件）</h2>
+      <div class="mb-2 flex items-center justify-between">
+        <h2 class="font-semibold">タスク（{{ data.total }} 件）</h2>
+        <NuxtLink :to="`/projects/${projectId}/tasks/new`" class="text-sm underline">タスクを作る</NuxtLink>
+      </div>
       <p v-if="data.items.length === 0">
         {{
           data.total > 0
