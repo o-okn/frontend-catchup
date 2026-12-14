@@ -95,8 +95,9 @@ const all = { parallelCold: [], turboCacheHit: [] }
 if (selected.length === 0) {
   for (let i = 0; i < RUNS; i++) {
     for (const app of apps) clean(app)
-    all.parallelCold.push(turbo(['--force']))
-    all.turboCacheHit.push(turbo([]))
+    // アプリごとの時間と同じく packages/api は含めない（--only）
+    all.parallelCold.push(turbo(['--filter=./apps/*', '--force', '--only']))
+    all.turboCacheHit.push(turbo(['--filter=./apps/*', '--only']))
     console.error(`全部 ${i + 1}/${RUNS}: 並べて ${sec(all.parallelCold.at(-1))} / turbo のキャッシュ ${sec(all.turboCacheHit.at(-1))}`)
   }
 }

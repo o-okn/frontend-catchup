@@ -18,12 +18,12 @@
 | --- | --- | --- |
 | ビルドの時間 | [e2e/perf/measure-build.mjs](../e2e/perf/measure-build.mjs)（`pnpm perf:build`） | アプリごとに `turbo run build --filter=<アプリ> --force --only`（turbo のキャッシュを使わず、`packages/api` のビルドは含めない）。「冷えた状態」はビルドの出力とフレームワークのキャッシュ（`.next`・`.angular/cache`・`node_modules/.vite` など。スクリプトの `COLD_PATHS`）を消してから、「温まった状態」はそのまま続けてもう一度。3 回の中央値。最後に 8 つ全部を turbo で並べてビルドした時間と、turbo のキャッシュに当たったときの時間も測る |
 | JS の量 | [e2e/perf/js-size.spec.ts](../e2e/perf/js-size.spec.ts)（`pnpm perf js-size`） | Playwright で各ページを開き、`resourceType() === 'script'` の応答を全部数える。展開後の大きさ・同じ条件で gzip した大きさ（Node の `zlib`）・実際に受け取った大きさ。`load` のイベントまでと `networkidle` まで |
-| Lighthouse | [e2e/perf/lighthouse.spec.ts](../e2e/perf/lighthouse.spec.ts)（`pnpm perf lighthouse`） | Lighthouse 13.8.0 の Node の API。Playwright の Chromium（#16 で入れたもの）をリモートデバッグのポートを開けて立て、その `port` を Lighthouse に渡す。ログインは Cookie のヘッダー（`extraHeaders`）。3 回のうちスコアが中央値の回 |
+| Lighthouse | [e2e/perf/lighthouse.spec.ts](../e2e/perf/lighthouse.spec.ts)（`pnpm perf lighthouse`） | Lighthouse 13.8.0 の Node の API。Playwright の Chromium（#16 で入れたもの）をリモートデバッグのポートを開けて立て、その `port` を Lighthouse に渡す。ログインは、ブラウザに localhost の Cookie を入れておく。3 回のうちスコアが中央値の回 |
 
 - **API とアプリの立て方は E2E と同じ**（[11 章](11-testing.md)）。[e2e/perf.config.ts](../e2e/perf.config.ts) は `playwright.config.ts` の `webServer` をそのまま使い、本番のビルドを立てる。測定どうしが CPU を取り合わないよう、テストは 1 つずつ順に流す
 - **測ったマシン**: Apple M3（8 コア）、Node 24.17.0。**数字はこのマシンで測ったもの**で、別のマシンでは変わる。見るのは 8 つの間の差と比
 - **版**: Vite 8.4.2（Rolldown 1.4.0）、Next.js 16.5.1、TanStack Start 1.170.1、React Router 8.5.4、Nuxt 4.7.1（Nitro 2 = nitropack 2.14.0）、SolidStart 2.2.5（Nitro 3 = `nitro` 3.0.260610-beta）、SvelteKit 3.5.2、Angular 22.3（`@angular/build` 22.3.1）。2026-12-14 に測った
-- Lighthouse の Node での使い方は、Lighthouse のドキュメント（[docs/readme.md の Using programmatically](https://github.com/GoogleChrome/lighthouse/blob/main/docs/readme.md#using-programmatically)・[authenticated-pages.md](https://github.com/GoogleChrome/lighthouse/blob/main/docs/authenticated-pages.md)）で確かめた。Node の API は Chrome を立てず、渡した `port` の Chrome につなぐ。ドキュメントの例は `chrome-launcher` で立てているが、ここでは依存を足さず Playwright で立てた（Playwright のことはドキュメントに書かれていない）。ログインした画面は `extraHeaders` で Cookie を渡す（ドキュメントの「Option 3」。Lighthouse は測る前にそのオリジンのストレージを消すので、ブラウザに入れた Cookie は使えない）
+- Lighthouse の Node での使い方は、Lighthouse のドキュメント（[docs/readme.md の Using programmatically](https://github.com/GoogleChrome/lighthouse/blob/main/docs/readme.md#using-programmatically)・[authenticated-pages.md](https://github.com/GoogleChrome/lighthouse/blob/main/docs/authenticated-pages.md)）で確かめた。Node の API は Chrome を立てず、渡した `port` の Chrome につなぐ。ドキュメントの例は `chrome-launcher` で立てているが、ここでは依存を足さず Playwright で立てた（Playwright のことはドキュメントに書かれていない）。ログインした画面は、Playwright の `launchPersistentContext` で立てたブラウザの既定のコンテキスト（Lighthouse がタブを開く場所）に、API にログインして得た Cookie を `addCookies` で入れておく。Lighthouse が測る前に消すのはブラウザのキャッシュと `clearStorageTypes`（既定は `file_systems`・`shader_cache`・`service_workers`・`cache_storage`。インストール済みの `core/config/constants.js`）で、Cookie は消さない。ドキュメントの「Option 3」の `extraHeaders` で Cookie を渡す方法は、ページが出す**すべてのリクエスト**に付く（外部のオリジンにも）ので使わなかった
 
 ## 素の TS ならこう
 
@@ -84,20 +84,20 @@ Angular の `ng build` は `@angular/build:application` のビルダーで、[�
 | アプリ | 冷えた状態 | 温まった状態 | ログに出るバンドルの時間（冷えた状態） |
 | --- | --- | --- | --- |
 | vanilla | 0.4 秒 | 0.4 秒 | 24 ms（+ `tsc`） |
-| Next.js | **3.5 秒** | **2.1 秒** | Turbopack 958 ms、TypeScript 1648 ms、静的なページ 172 ms |
+| Next.js | **3.3 秒** | **2.1 秒** | Turbopack 958 ms、TypeScript 1648 ms、静的なページ 172 ms |
 | TanStack Start | 0.9 秒 | 0.9 秒 | クライアント 208 ms・サーバー 145 ms |
 | React Router | 0.6 秒 | 0.6 秒 | クライアント 126 ms・サーバー 47 ms |
 | Nuxt | 2.4 秒 | 2.4 秒 | クライアント 414 ms・サーバー 160 ms・Nitro（Rollup）1.05 秒 |
 | SolidStart | 2.6 秒 | 2.6 秒 | クライアント 512 ms・サーバー 1.32 秒・Nitro 315 ms |
-| SvelteKit | 1.5 秒 | 1.4 秒 | サーバー 140 ms・クライアント 98 ms |
-| Angular | 2.8 秒 | 2.7 秒 | 全体 2.98 秒（esbuild・Rolldown・型の確認・Beasties） |
-| 8 つ全部（turbo で並べて、冷えた状態） | 6.7 秒 | | |
+| SvelteKit | 1.4 秒 | 1.5 秒 | サーバー 140 ms・クライアント 98 ms |
+| Angular | 2.9 秒 | 2.6 秒 | 全体 2.98 秒（esbuild・Rolldown・型の確認・Beasties） |
+| 8 つ全部（turbo で並べて、冷えた状態） | 6.1 秒 | | |
 | 8 つ全部（turbo のキャッシュに当たる） | 0.1 秒 | | |
 
-Apple M3（8 コア）、Node 24.17.0 で測った。1 つずつのビルドの時間は、`pnpm exec turbo` のプロセスを立てる時間（0.3 秒ほど）を含む。右の列は、`turbo run build --force --concurrency=1` で 1 度流したときのログ（Vite の「built in」、Next.js の「Compiled successfully in」など）で、3 回の中央値ではない。
+Apple M3（8 コア）、Node 24.17.0 で測った。1 つずつのビルドの時間は、`pnpm exec turbo` のプロセスを立てる時間（0.3 秒ほど）を含む。「8 つ全部」も `packages/api` を含めない（`--filter=./apps/* --only`）。右の列は、`turbo run build --force --concurrency=1` で 1 度流したときのログ（Vite の「built in」、Next.js の「Compiled successfully in」など）で、3 回の中央値ではない。
 
-- **8 つとも 4 秒以内。** 一番遅い Next.js でも 3.5 秒で、8 つを turbo で並べても 6.7 秒（1 つずつの合計は約 15 秒。turbo がコアの数だけ並べる）。turbo のキャッシュに当たれば 0.1 秒
-- **温まって速くなるのは Next.js だけ。** `.next/cache` に Turbopack のキャッシュ（`turbopack/`、31 MB）と TypeScript の `incremental` の情報（`.tsbuildinfo`）が残るため。温まった状態で `next build` を 2 回流すと、ログの「Compiled successfully」は 958 ms → 79〜177 ms、TypeScript は 1648 ms → 約 1030 ms になった。Angular の `.angular/cache`（1.9 MB）は 0.1 秒しか縮めなかった。Vite のアプリはビルドのキャッシュを持たないので、冷えても温まっても同じ
+- **8 つとも 4 秒以内。** 一番遅い Next.js でも 3.3 秒で、8 つを turbo で並べても 6.1 秒（1 つずつの合計は約 15 秒。turbo がコアの数だけ並べる）。turbo のキャッシュに当たれば 0.1 秒
+- **温まって速くなるのは Next.js だけ。** `.next/cache` に Turbopack のキャッシュ（`turbopack/`、31 MB）と TypeScript の `incremental` の情報（`.tsbuildinfo`）が残るため。温まった状態で `next build` を 2 回流すと、ログの「Compiled successfully」は 958 ms → 79〜177 ms、TypeScript は 1648 ms → 約 1030 ms になった。Angular の `.angular/cache`（1.9 MB）は 0.3 秒しか縮めなかった。Vite のアプリはビルドのキャッシュを持たないので、冷えても温まっても同じ
 - SolidStart のサーバーのビルド（1.32 秒）がクライアントより長い理由は追っていない
 
 ## ブラウザに送られる JS の量
@@ -119,13 +119,13 @@ Apple M3（8 コア）、Node 24.17.0 で測った。1 つずつのビルドの�
 | SolidStart | `/login` | 12・119.3 KB・42.5 KB | 12・119.3 KB・42.5 KB | 119.3 KB | **なし** |
 | SolidStart | `/projects/1` | 18・130.3 KB・47.6 KB | 18・130.3 KB・47.6 KB | 130.3 KB | **なし** |
 | SvelteKit | `/login` | 5・3.3 KB・1.6 KB | 16・112.6 KB・44.3 KB | 45.3 KB | gzip |
-| SvelteKit | `/projects/1` | 5・3.3 KB・1.6 KB | 18・121.7 KB・48.5 KB | 49.8 KB | gzip |
+| SvelteKit | `/projects/1` | 16・119.5 KB・47.1 KB | 18・121.7 KB・48.5 KB | 49.8 KB | gzip |
 | Angular | `/login` | 1・367.7 KB・113.3 KB | 1・367.7 KB・113.3 KB | 367.7 KB | **なし** |
 | Angular | `/projects/1` | 5・370.9 KB・115.3 KB | 7・385.0 KB・121.4 KB | 385.0 KB | **なし** |
 
 - `/projects/1` の展開後の数字は、10 章の観察 2（別のスクリプトで測った）と同じになった
 - **gzip の列で比べる**。「実際の転送」はサーバーが圧縮するかどうかで変わる。`vite preview`（vanilla・TanStack・SvelteKit）と `next start` は gzip、`react-router-serve` は Express の `compression` で brotli。Nitro の `node-server`（Nuxt・SolidStart）と Angular の `server.ts`（Express に圧縮のミドルウェアがない）は**圧縮しない**。本番では手前の CDN・リバースプロキシが圧縮することが多いので、この差はアプリの差ではなく「本番の確認に使ったサーバー」の差（Nitro は `compressPublicAssets` で `.gz`・`.br` を先に作っておける。このリポジトリでは有効にしていない）。小さいファイル（1 KB 前後）はどのサーバーも圧縮しない
-- **SvelteKit の `load` までが 3.3 KB なのは、起動を `import()` でしているから**。SvelteKit の HTML のインラインの `<script>` は `Promise.all([import(start), import(app)])` でアプリを読み込む（`.svelte-kit/output/server` の中の `import(${…client.start…})`）。動的な `import()` は `load` のイベントを待たせないので、比べるのは `networkidle` までの列
+- **SvelteKit の `load` までの数字は、測るたびに変わる**（`/login` は 3.3 KB、`/projects/1` は 1 回目 3.3 KB・2 回目 119.5 KB）。SvelteKit の HTML のインラインの `<script>` は `Promise.all([import(start), import(app)])` でアプリを読み込み（`.svelte-kit/output/server` の中の `import(${…client.start…})`）、使うファイルは `<link rel="modulepreload">` で先に読み始める（`@sveltejs/kit` の `runtime/server/page/render.js`）。動的な `import()` も `modulepreload` も `load` のイベントを待たせないので、`load` の前に届くかは競争になる。比べるのは `networkidle` までの列
 - **最初のページに入るのは、そのページのルートの分だけ**。どのアプリも `/login` より `/projects/1` の方が少し多い（一覧・絞り込みのルートのチャンク）。ルートごとにコードを分ける（code splitting）のは 8 つとも既定。分け方は違い、Angular は最初のチャンクを `main` 1 つに組み直し（上の Rolldown）、SolidStart・SvelteKit は細かい 12〜18 ファイルに分ける
 
 ### 大きいファイルの中身
@@ -156,54 +156,54 @@ TanStack Start の `__root.tsx` は開発用の devtools（`@tanstack/react-devt
 
 | アプリ | ページ | スコア | FCP | LCP | TBT | CLS | JS の実行（bootup-time） | 転送の合計 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| vanilla | `/login` | 100 | 752 ms | 752 ms | 0 ms | 0.000 | 22 ms | 12.3 KB |
-| vanilla | `/projects/1` | 100 | 752 ms | 1214 ms | 0 ms | 0.000 | 35 ms | 18.8 KB |
-| Next.js | `/login` | 100 | 755 ms | 755 ms | 0 ms | 0.000 | 94 ms | 207.7 KB |
-| Next.js | `/projects/1` | **98** | 760 ms | **2466 ms** | 0 ms | 0.000 | 114 ms | 225.4 KB |
-| TanStack Start | `/login` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 11 ms | 130.3 KB |
-| TanStack Start | `/projects/1` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 66 ms | 144.8 KB |
-| React Router | `/login` | 100 | **1400 ms** | 1400 ms | 0 ms | 0.000 | 16 ms | 196.3 KB |
-| React Router | `/projects/1` | 100 | **1403 ms** | 1403 ms | 0 ms | 0.000 | 71 ms | 206.4 KB |
-| Nuxt | `/login` | 100 | 752 ms | 752 ms | 0 ms | 0.000 | 29 ms | 227.9 KB |
-| Nuxt | `/projects/1` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 36 ms | 275.1 KB |
-| SolidStart | `/login` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 27 ms | 136.8 KB |
-| SolidStart | `/projects/1` | 100 | 903 ms | 903 ms | 0 ms | 0.000 | 28 ms | 162.3 KB |
-| SvelteKit | `/login` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 25 ms | 55.6 KB |
-| SvelteKit | `/projects/1` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 33 ms | 62.7 KB |
-| Angular | `/login` | 100 | 623 ms | 623 ms | 0 ms | 0.002 | 77 ms | 398.4 KB |
-| Angular | `/projects/1` | 100 | 786 ms | 786 ms | 0 ms | 0.001 | 108 ms | 429.0 KB |
+| vanilla | `/login` | 100 | 752 ms | 1209 ms | 0 ms | 0.000 | 23 ms | 12.3 KB |
+| vanilla | `/projects/1` | 100 | 752 ms | 1223 ms | 0 ms | 0.000 | 29 ms | 18.8 KB |
+| Next.js | `/login` | 100 | 755 ms | 755 ms | 0 ms | 0.000 | 76 ms | 207.7 KB |
+| Next.js | `/projects/1` | 98 | 756 ms | 2453 ms | 0 ms | 0.000 | 111 ms | 225.4 KB |
+| TanStack Start | `/login` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 13 ms | 130.3 KB |
+| TanStack Start | `/projects/1` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 62 ms | 144.8 KB |
+| React Router | `/login` | 100 | 1411 ms | 1411 ms | 0 ms | 0.000 | 19 ms | 196.3 KB |
+| React Router | `/projects/1` | 100 | 1401 ms | 1401 ms | 0 ms | 0.000 | 67 ms | 206.4 KB |
+| Nuxt | `/login` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 26 ms | 227.9 KB |
+| Nuxt | `/projects/1` | 100 | 753 ms | 753 ms | 0 ms | 0.000 | 37 ms | 275.1 KB |
+| SolidStart | `/login` | 100 | 755 ms | 755 ms | 0 ms | 0.000 | 29 ms | 136.8 KB |
+| SolidStart | `/projects/1` | 100 | 903 ms | 903 ms | 0 ms | 0.000 | 27 ms | 162.3 KB |
+| SvelteKit | `/login` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 12 ms | 55.6 KB |
+| SvelteKit | `/projects/1` | 100 | 754 ms | 754 ms | 0 ms | 0.000 | 33 ms | 62.7 KB |
+| Angular | `/login` | 100 | 637 ms | 637 ms | 0 ms | 0.000 | 69 ms | 398.4 KB |
+| Angular | `/projects/1` | 100 | 760 ms | 760 ms | 0 ms | 0.001 | 101 ms | 429.0 KB |
 
 ### mobile・devtools（実際に遅くする）
 
 | アプリ | ページ | スコア | FCP | LCP | TBT | CLS | JS の実行 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| vanilla | `/login` | 99 | 1234 ms | 1802 ms | 0 ms | 0.000 | 0 ms |
-| vanilla | `/projects/1` | **78** | 1226 ms | **2380 ms** | 0 ms | **0.446** | 18 ms |
-| Next.js | `/login` | 100 | 1389 ms | 1389 ms | 0 ms | 0.000 | 0 ms |
-| Next.js | `/projects/1` | 100 | 1398 ms | 1398 ms | 0 ms | 0.000 | 71 ms |
-| TanStack Start | `/login` | 100 | 1239 ms | 1239 ms | 0 ms | 0.000 | 8 ms |
-| TanStack Start | `/projects/1` | 100 | 1244 ms | 1244 ms | 0 ms | 0.000 | 10 ms |
-| React Router | `/login` | 100 | 1324 ms | 1324 ms | 0 ms | 0.000 | 11 ms |
-| React Router | `/projects/1` | 100 | 1344 ms | 1344 ms | 0 ms | 0.000 | 56 ms |
-| Nuxt | `/login` | 100 | 1362 ms | 1362 ms | 0 ms | 0.000 | 18 ms |
-| Nuxt | `/projects/1` | 100 | 1418 ms | 1418 ms | 0 ms | 0.000 | 37 ms |
-| SolidStart | `/login` | 100 | 1437 ms | 1437 ms | 0 ms | 0.000 | 21 ms |
-| SolidStart | `/projects/1` | 100 | 1442 ms | 1442 ms | 0 ms | 0.000 | 23 ms |
-| SvelteKit | `/login` | 98 | **1830 ms** | 1830 ms | 0 ms | 0.000 | 16 ms |
-| SvelteKit | `/projects/1` | 98 | **1849 ms** | 1849 ms | 0 ms | 0.000 | 22 ms |
-| Angular | `/login` | 100 | **653 ms** | 653 ms | 1 ms | 0.002 | 64 ms |
-| Angular | `/projects/1` | 100 | **669 ms** | 669 ms | 0 ms | 0.001 | 92 ms |
+| vanilla | `/login` | 99 | 1252 ms | 1817 ms | 0 ms | 0.000 | 8 ms |
+| vanilla | `/projects/1` | 77 | 1256 ms | 2406 ms | 0 ms | 0.446 | 19 ms |
+| Next.js | `/login` | 100 | 1391 ms | 1391 ms | 0 ms | 0.000 | 7 ms |
+| Next.js | `/projects/1` | 100 | 1393 ms | 1393 ms | 0 ms | 0.000 | 74 ms |
+| TanStack Start | `/login` | 100 | 1243 ms | 1243 ms | 0 ms | 0.000 | 8 ms |
+| TanStack Start | `/projects/1` | 100 | 1279 ms | 1279 ms | 0 ms | 0.000 | 53 ms |
+| React Router | `/login` | 100 | 1300 ms | 1300 ms | 0 ms | 0.000 | 7 ms |
+| React Router | `/projects/1` | 100 | 1338 ms | 1338 ms | 0 ms | 0.000 | 57 ms |
+| Nuxt | `/login` | 100 | 1370 ms | 1370 ms | 0 ms | 0.000 | 18 ms |
+| Nuxt | `/projects/1` | 100 | 1417 ms | 1417 ms | 0 ms | 0.000 | 36 ms |
+| SolidStart | `/login` | 100 | 1434 ms | 1434 ms | 0 ms | 0.000 | 5 ms |
+| SolidStart | `/projects/1` | 100 | 1478 ms | 1478 ms | 0 ms | 0.000 | 6 ms |
+| SvelteKit | `/login` | 98 | 1882 ms | 1882 ms | 0 ms | 0.000 | 5 ms |
+| SvelteKit | `/projects/1` | 98 | 1892 ms | 1892 ms | 0 ms | 0.000 | 7 ms |
+| Angular | `/login` | 100 | 666 ms | 666 ms | 0 ms | 0.002 | 58 ms |
+| Angular | `/projects/1` | 100 | 732 ms | 732 ms | 0 ms | 0.001 | 92 ms |
 
 desktop・simulate は、どのアプリもスコア 100・FCP 0.17〜0.42 秒で、差は mobile・simulate と同じ形（React Router の FCP が倍、Next.js の `/projects/1` の LCP が遅い）だったので表は省く（`e2e/perf-results/lighthouse-desktop-simulate.json` に出る）。
 
 ### 読み方
 
-- **スコアはほぼ全部 100 で、Lighthouse のスコアでは 8 つの差がほとんど出ない。** ページが小さく（JS は gzip で 145 KB 以下）、API もサーバーも同じマシンにあるため。TBT（メインスレッドが 50 ms を超えて塞がった時間）はどの条件でもほぼ 0 で、JS の実行（`bootup-time`）も CPU 4 倍の遅さで多くて 114 ms。JS の量の差（gzip で 8〜143 KB）は、この大きさでは Lighthouse の数字にほとんど出なかった
+- **スコアはほぼ全部 100 で、Lighthouse のスコアでは 8 つの差がほとんど出ない。** ページが小さく（JS は gzip で 145 KB 以下）、API もサーバーも同じマシンにあるため。TBT（メインスレッドが 50 ms を超えて塞がった時間）はどの条件でもほぼ 0 で、JS の実行（`bootup-time`）も CPU 4 倍の遅さで多くて 111 ms。JS の量の差（gzip で 8〜143 KB）は、この大きさでは Lighthouse の数字にほとんど出なかった
 - **差が出たのは、JS の量ではなく「何が描画を止めているか」。** Lighthouse の結果の JSON（`e2e/perf-results/lighthouse-*/<アプリ>_<ページ>.json`。Lighthouse Viewer で開ける）の `render-blocking-insight`・`network-requests`・`lcp-breakdown-insight` で原因を見た
   - **React Router の FCP が倍**: `create-react-router` の雛形の [root.tsx](../apps/react-router/app/root.tsx) の `links` が Google Fonts の CSS を読み込んでいて、それが描画を止める（render-blocking。外部のオリジンへの接続が 1 つ増える）。React Router の仕組みの差ではない。devtools（実際に遅くする）では差が小さくなった
   - **Next.js の `/projects/1` の LCP が遅い（simulate）**: LCP の要素はプロジェクトの見出しの `<h1>`。10 章の観察 2 の通り、Next.js の一覧とヘッダーは `<Suspense>` の中身として `<div hidden>` で届き、**JS が「読み込み中…」と入れ替えるまで見えない**。だから LCP が JS の読み込みと実行を待つ。simulate は JS を待つ時間を見積もりで大きく出し、devtools（実測）では 1.4 秒で他と並んだ
   - **Angular の FCP が一番早い**: Angular は重要な CSS（Critical CSS）を HTML の `<style>` に埋め込み、CSS のファイルは `<link rel="stylesheet" media="print" data-beasties-media="all">` で、描画を止めずに読む（Beasties。[ドキュメント](https://angular.dev/tools/cli/build)によると既定で有効）。ほかの 7 つは CSS のファイルが描画を止める。JS は 8 つで一番多いが、FCP は一番早い
-  - **SvelteKit の FCP が遅い（devtools）**: 描画を止める CSS（3 KB）のリクエストが終わるのが 1779 ms で、Nuxt（1319 ms）・Next.js（1280 ms）より遅い。同時に 16 の JS を `modulepreload` で読み始めていて、細くした回線を CSS と取り合っている。CSS は小さいが、並んだ JS の後ろになる。simulate では差が出なかった（見積もりはリクエストの帯域の取り合いを実測と同じには再現しない）
+  - **SvelteKit の FCP が遅い（devtools）**: 描画を止める CSS（3 KB）のリクエストが終わるのが 1809 ms で、Nuxt（1327 ms）・Next.js（1281 ms）より遅い。同時に 16 の JS を `modulepreload`（上）で読み始めていて、細くした回線を CSS と取り合っている。CSS は小さいが、並んだ JS の後ろになる。simulate では差が出なかった（見積もりはリクエストの帯域の取り合いを実測と同じには再現しない）
   - **vanilla の `/projects/1` の CLS が 0.446**: CSR なので、最初は空のページで、API の応答の後に一覧が差し込まれ、下にあったもの（作成のフォーム）がずれる。LCP も API を待つので一番遅い。SSR の 7 つは一覧が HTML に入っているので、ずれも待ちもない（10 章）
 - **simulate と devtools で順番が変わる。** simulate は実測のトレースから「遅い回線・CPU ならこうなる」を計算する。速く、ぶれが少ない（3 回とも同じスコア）が、小さなページでは差を見誤る（Next.js の LCP）。devtools は実際に遅くするので帯域の取り合いが出るが、時間がかかる（16 ページ × 3 回で 8 分、simulate は 3 分）。どちらも 1 つのマシンの 1 つの条件の数字で、実際の利用者の数字（フィールドデータ）ではない
 
@@ -256,7 +256,7 @@ LH_RUNS=1 pnpm perf lighthouse -g "next /projects"   # 1 つだけ、1 回
 
 - `pnpm perf:build` は各アプリの `dist`・`.next`・`.output`・`.angular/cache` などを消してビルドし直す。終わった後はふつうの `pnpm build` の後と同じ状態
 - `pnpm perf` は E2E と同じく `packages/api/e2e.db` を作り直し、8787・3000〜3007 を使う（`reuseExistingServer: false`）。Lighthouse はさらに 9333 を使う（`LH_PORT` で変えられる）
-- Lighthouse は React Router の Google Fonts を読みに行く（外部への通信はこれだけ）
+- Lighthouse（と js-size）は React Router の Google Fonts を読みに行く（外部への通信はこれだけ。Cookie は localhost のものだけなので付かない）
 
 ## 読むファイル
 

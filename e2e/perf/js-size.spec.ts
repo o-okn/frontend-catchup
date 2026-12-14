@@ -1,7 +1,7 @@
 import { gzipSync } from 'node:zlib'
 import { expect, test } from '@playwright/test'
 import { apps } from '../apps.ts'
-import { kb, pages, signIn, writeResult } from './shared.ts'
+import { kb, pages, signInCookies, writeResult } from './shared.ts'
 
 // docs/13 の「ブラウザに送られる JS の量」。各アプリの 2 つのページを最初に開いたときに読んだ JS のファイルを数える。
 // - 展開後: 応答の本文の長さ（ブラウザが解析・実行する量）
@@ -21,15 +21,7 @@ for (const app of apps) {
   for (const target of pages) {
     test(`${app.name} ${target.path}`, async ({ browser }) => {
       const context = await browser.newContext({ baseURL: `http://localhost:${app.port}` })
-      if (target.auth) {
-        const cookie = await signIn(app.port)
-        await context.addCookies(
-          cookie.split('; ').map((pair) => {
-            const i = pair.indexOf('=')
-            return { name: pair.slice(0, i), value: pair.slice(i + 1), domain: 'localhost', path: '/' }
-          }),
-        )
-      }
+      if (target.auth) await context.addCookies(await signInCookies(app.port))
       const page = await context.newPage()
       let loaded = false
       const pending: Promise<Script>[] = []

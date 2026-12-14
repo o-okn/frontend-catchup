@@ -1,15 +1,17 @@
-import { type Browser, chromium, test } from '@playwright/test'
+import { type BrowserContext, chromium, test } from '@playwright/test'
 import lighthouse from 'lighthouse'
 import desktopConfig from 'lighthouse/core/config/desktop-config.js'
 import { apps } from '../apps.ts'
-import { pages, signIn, writeResult } from './shared.ts'
+import { pages, signInCookies, writeResult } from './shared.ts'
 
 // docs/13 の Lighthouse。js-size.spec.ts と同じページを、Lighthouse の Node の API で測る。
 // Chromium は Playwright が入れたものを、リモートデバッグのポートを開けて立て、そのポートを Lighthouse に渡す
 // （Lighthouse の Node の API は Chrome を立てず、`port` の Chrome につなぐ）。
 // - 既定は Lighthouse の既定（モバイルの画面・遅い 4G と CPU 4 倍遅くする、をシミュレーション）。LH_PRESET=desktop でデスクトップ、
 //   LH_THROTTLING=devtools で計算の見積もりではなく実際に遅くして測る
-// - ログインは Cookie のヘッダー（`extraHeaders`）で渡す。Lighthouse は測る前にそのオリジンのストレージを消すため
+// - ログインは、ブラウザに localhost の Cookie を入れておく。Lighthouse が測る前に消すのはキャッシュと一部のストレージ
+//   （`clearStorageTypes` の既定。Cookie は入っていない）なので、Cookie は残る。`extraHeaders` で Cookie を渡すと
+//   外部のオリジン（React Router の雛形の Google Fonts）へのリクエストにも付くので使わない
 // - LH_RUNS 回（既定 3）測って、パフォーマンスのスコアの中央値の回を採る。採った回の結果は e2e/perf-results/lighthouse-<preset>-<throttling>/ に JSON で残す
 
 const RUNS = Number(process.env.LH_RUNS ?? 3)
@@ -34,17 +36,19 @@ type Row = {
 }
 
 const rows: Row[] = []
-let browser: Browser
+let context: BrowserContext
 
 test.describe.configure({ mode: 'serial' })
 
 test.beforeAll(async () => {
-  // channel: 'chromium' は新しいヘッドレス（ふつうの Chromium をヘッドレスで動かす）。既定の headless shell ではない
-  browser = await chromium.launch({ channel: 'chromium', args: [`--remote-debugging-port=${PORT}`] })
+  // channel: 'chromium' は新しいヘッドレス（ふつうの Chromium をヘッドレスで動かす）。既定の headless shell ではない。
+  // Lighthouse はブラウザの既定のコンテキストにタブを開くので、既定のコンテキストを持つ launchPersistentContext で立てる
+  // （userDataDir が '' なら一時ディレクトリ）
+  context = await chromium.launchPersistentContext('', { channel: 'chromium', args: [`--remote-debugging-port=${PORT}`] })
 })
 
 test.afterAll(async () => {
-  await browser?.close()
+  await context?.close()
   const ms = (n: number) => `${Math.round(n)} ms`
   const lines = [
     `Lighthouse ${preset}・${throttlingMethod}（${RUNS} 回のうちスコアが中央値の回）`,
@@ -64,12 +68,13 @@ test.afterAll(async () => {
 for (const app of apps) {
   for (const target of pages) {
     test(`${app.name} ${target.path}`, async () => {
-      const extraHeaders = target.auth ? { Cookie: await signIn(app.port) } : undefined
+      await context.clearCookies()
+      if (target.auth) await context.addCookies(await signInCookies(app.port))
       const runs: (Omit<Row, 'scores'> & { lhr: unknown })[] = []
       for (let i = 0; i < RUNS; i++) {
         const result = await lighthouse(
           `http://localhost:${app.port}${target.path}`,
-          { port: PORT, logLevel: 'error', onlyCategories: ['performance'], throttlingMethod, extraHeaders },
+          { port: PORT, logLevel: 'error', onlyCategories: ['performance'], throttlingMethod },
           preset === 'desktop' ? desktopConfig : undefined,
         )
         if (!result) throw new Error('Lighthouse の結果がない')
