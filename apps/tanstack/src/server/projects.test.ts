@@ -2,6 +2,10 @@ import { isNotFound, isRedirect } from '@tanstack/react-router'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 const requestHeaders = new Headers()
+const abort = new AbortController()
+const request = new Request('http://localhost:3002/_serverFn/x', {
+  signal: abort.signal,
+})
 
 // createServerFn はビルド時に Vite のプラグインが「サーバーでは関数、ブラウザでは RPC」に書き換える。
 // テストではプラグインを通さないので、validator と handler をそのまま呼ぶ形に差し替える
@@ -16,6 +20,7 @@ vi.mock('@tanstack/react-start', () => {
 })
 vi.mock('@tanstack/react-start/server', () => ({
   getRequestHeader: (name: string) => requestHeaders.get(name) ?? undefined,
+  getRequest: () => request,
 }))
 
 const { getProject, getProjects, getTask, getTasks } =
@@ -75,4 +80,26 @@ test('それ以外の失敗は Error を投げる（errorComponent が受ける�
   const error = await thrown(getTasks({ data: { projectId: 1 } }))
   expect(error).toBeInstanceOf(Error)
   expect((error as Error).message).toBe('タスクを読み込めませんでした（503）')
+})
+
+test('検索パラメータを確かめ直して API のクエリにし、リクエストの signal を渡す', async () => {
+  fetchMock.mockResolvedValue(
+    json({ items: [], page: 2, perPage: 10, total: 0, totalPages: 0 }),
+  )
+  await getTasks({
+    data: {
+      projectId: 1,
+      // RPC は誰からでも呼べるので、型どおりでない値が来ても捨てる
+      search: { status: 'todo', page: 2, sort: 'id' } as never,
+    },
+  })
+  const [input, init] = fetchMock.mock.calls[0]
+  const url = new URL(String(input))
+  expect(url.pathname).toBe('/api/projects/1/tasks')
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    status: 'todo',
+    page: '2',
+    perPage: '10',
+  })
+  expect(init?.signal).toBe(request.signal)
 })

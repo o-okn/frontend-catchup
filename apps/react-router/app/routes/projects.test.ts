@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { loader as projectLoader } from "./project";
+import { loader as projectLoader, shouldRevalidate } from "./project";
 import { loader as tasksLoader } from "./project-tasks";
 import { loader as taskLoader } from "./task";
 
@@ -91,4 +91,41 @@ test("タスクとコメントを取る。別のプロジェクトのタスク�
     ),
   );
   expect(error.init?.status).toBe(404);
+});
+
+test("URL の検索パラメータを API のクエリにし、リクエストの signal を渡す", async () => {
+  fetchMock.mockResolvedValue(
+    json({ items: [], page: 2, perPage: 10, total: 0, totalPages: 0 }),
+  );
+  const request = new Request(
+    "http://localhost:3003/projects/1?status=todo&sort=nope&page=2",
+  );
+  const result = await tasksLoader({ request, params: { projectId: "1" } } as never);
+  expect(result.query).toEqual({ status: "todo", page: 2 });
+  const [input, init] = fetchMock.mock.calls[0];
+  const url = new URL(String(input));
+  expect(Object.fromEntries(url.searchParams)).toEqual({
+    status: "todo",
+    page: "2",
+    perPage: "10",
+  });
+  expect(init?.signal).toBe(request.signal);
+});
+
+test("同じプロジェクトの中の GET の遷移では、プロジェクトの loader を動かさない", () => {
+  const args = (from: string, to: string, formMethod?: "GET" | "POST") =>
+    ({
+      currentUrl: new URL(from, "http://localhost:3003"),
+      nextUrl: new URL(to, "http://localhost:3003"),
+      currentParams: { projectId: from.split("/")[2]?.split("?")[0] },
+      nextParams: { projectId: to.split("/")[2]?.split("?")[0] },
+      formMethod,
+      defaultShouldRevalidate: true,
+    }) as never;
+  expect(shouldRevalidate(args("/projects/1", "/projects/1?status=todo"))).toBe(false);
+  expect(shouldRevalidate(args("/projects/1", "/projects/1/tasks/7"))).toBe(false);
+  // 別のプロジェクト、「もう一度」（同じ URL）、POST は既定どおり動かす
+  expect(shouldRevalidate(args("/projects/1", "/projects/2"))).toBe(true);
+  expect(shouldRevalidate(args("/projects/1", "/projects/1"))).toBe(true);
+  expect(shouldRevalidate(args("/projects/1", "/projects/1/tasks/7", "POST"))).toBe(true);
 });
