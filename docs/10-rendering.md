@@ -212,8 +212,10 @@ API は遅らせず、`node e2e/rendering/inspect-html.mjs` の結果。タイ�
 node e2e/rendering/slow-api-proxy.mjs     # :8788 → :8787、/comments だけ 3 秒
 API_URL=http://localhost:8788 PORT=3005 node apps/solid/.output/server/index.mjs   # アプリをこちらに向ける
 MARKERS="トップページのワイヤーフレームを作る,着手しました。" PAGE_PATH=/projects/1/tasks/1 SHOW_CHUNKS=1 \
-  node e2e/rendering/inspect-html.mjs next solid svelte
+  node e2e/rendering/inspect-html.mjs next tanstack react-router nuxt solid svelte angular
 ```
+
+表は 7 つのアプリをこちらに向けて立てて流した結果。SvelteKit のコメントはマークアップに入らない（データの script だけ）ので、スクリプトの「届いた」の列は「—」になる。表の 3022ms は `SHOW_CHUNKS=1` の本文のかたまりの時刻（2 つ目のかたまり、データの script）から読んだ。
 
 | アプリ | 本文（タイトル）が届いた | コメントが届いた | コメントの届き方 |
 | --- | --- | --- | --- |

@@ -4,7 +4,7 @@
 // 使い方（API と 8 つのアプリを本番のビルドで立てておく。ポートは README）:
 //   node e2e/rendering/inspect-html.mjs                  # 8 つ全部、/projects/1
 //   node e2e/rendering/inspect-html.mjs next nuxt        # 指定したアプリだけ
-//   PAGE_PATH=/projects/1/tasks/1 node e2e/rendering/inspect-html.mjs
+//   MARKERS='トップページのワイヤーフレームを作る' PAGE_PATH=/projects/1/tasks/1 node e2e/rendering/inspect-html.mjs
 //
 // 環境変数: API_URL（既定 http://localhost:8787）、PAGE_PATH（既定 /projects/1）、
 //           LOGIN_EMAIL・LOGIN_PASSWORD（既定はシードの aoi@example.com / password1234）、
@@ -56,8 +56,11 @@ const signIn = async () => {
 }
 
 const expectedTitles = async (cookie) => {
+  // 既定で探せるのは一覧のページ（/projects/:id）だけ。ほかのページは MARKERS で探すものを指定する
+  const projectId = PAGE_PATH.match(/^\/projects\/(\d+)\/?$/)?.[1]
+  if (!projectId) throw new Error(`${PAGE_PATH} は一覧のページではないので、MARKERS で探す文字列を指定する`)
   // ページの既定の 1 ページ目（10 件）と同じ並び
-  const res = await fetch(`${API_URL}/api/projects/1/tasks?perPage=10`, { headers: { Cookie: cookie } })
+  const res = await fetch(`${API_URL}/api/projects/${projectId}/tasks?perPage=10`, { headers: { Cookie: cookie } })
   if (!res.ok) throw new Error(`タスクの取得に失敗: ${res.status}`)
   const body = await res.json()
   return body.items.map((t) => t.title)
