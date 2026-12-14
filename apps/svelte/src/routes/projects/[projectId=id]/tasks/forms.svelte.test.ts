@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vitest';
 import TaskForm from './TaskForm.svelte';
 import TaskPage from './[taskId=id]/+page.svelte';
@@ -98,5 +98,24 @@ describe('タスクの詳細の +page.svelte', () => {
 			'コメントを確かめてください（Too small）'
 		]);
 		expect(screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'コメント' }).value).toBe('  ');
+	});
+
+	it('コメントの失敗の後に別の action の結果が来ても、打ち直している文は消えない', async () => {
+		const failed = {
+			intent: 'comment',
+			message: '入力を確かめてください',
+			fieldErrors: { body: 'Too small' },
+			values: { body: '  ' }
+		};
+		const { rerender } = render(TaskPage, props(failed) as never);
+		const textarea = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'コメント' });
+		await fireEvent.input(textarea, { target: { value: '打ち直した文' } });
+
+		await rerender(props({ intent: 'status' }) as never);
+		expect(textarea.value).toBe('打ち直した文');
+
+		// 新しいコメントの失敗が来たら、送った文に戻す
+		await rerender(props({ ...failed, values: { body: '送った文' } }) as never);
+		expect(textarea.value).toBe('送った文');
 	});
 });

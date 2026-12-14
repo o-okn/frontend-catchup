@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { formText, type FormFailure } from '#lib/task-form.js';
 
@@ -17,9 +18,13 @@
 	} = $props();
 
 	let sending = $state<string | null>(null);
-	// 入力欄の値。失敗が返ると送った文（failure.values.body）に戻る（JS なしのサーバーの描画でも同じ）。
-	// $derived に代入すると、次に failure が変わるまでその値になる（送った直後に空にするのに使う）
-	let body = $derived(failure?.values?.body ?? '');
+	// 入力欄の値。最初は失敗で戻ってきた文（JS なしのサーバーの描画）。
+	let body = $state(untrack(() => failure?.values?.body ?? ''));
+	// 新しいコメントの失敗が届いたときだけ、送った文に戻す。別の action（ステータス）の結果で
+	// failure が消えても、打っている途中の文は残す（$derived だとそこで空に戻った）
+	$effect.pre(() => {
+		if (failure) body = failure.values?.body ?? '';
+	});
 </script>
 
 {#if sending !== null}

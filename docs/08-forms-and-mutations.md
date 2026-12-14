@@ -400,7 +400,7 @@ SvelteKit には `useOptimistic`・`fetcher.formData` のような楽観的更�
 コメント（[CommentForm.svelte](<../apps/svelte/src/routes/projects/[projectId=id]/tasks/[taskId=id]/CommentForm.svelte>)）も同じ形で、送った本文を `sending` に入れて一覧の下に薄く出す。SvelteKit ならではの注意が 2 つあった。
 
 - **コメントの一覧はストリーミング**（06 章。`load` が Promise のまま返す）。`update()` は `load` が返るまでは待つが、**ストリーミングの Promise が解決するまでは待たない**。そのまま `sending` を消すと、新しい一覧が届く前に送信中のものが消える。そこで成功したら `await comments`（読み直しで替わった新しい Promise）を待ってから消す。また、`{#await}` は Promise が替わると「読み込み中…」に戻るので、最後に届いた一覧を `$state` に残して、読み直しの間はそれを出す。20ms ごとの記録で「6 件 → 6 件 + 送信中 → 7 件」と、読み込み中は一度も出なかった
-- 打った文は、送った直後に空にし、失敗したら戻す。入力欄の値を `let body = $derived(failure?.values?.body ?? '')` にして、送ったときに `body = ''` と代入した（Svelte 5.25 からの **書き換えられる `$derived`**。代入した値は、次に `failure` が変わるまで使われる）。失敗が返ると `failure` が新しいオブジェクトに替わるので、送った文に戻る。同じ文でまた失敗しても戻る（React の 2 つで `key` に回数を混ぜたのと同じ問題が、ここでは起きない）
+- 打った文は、送った直後に空にし、失敗したら戻す。入力欄の値は `$state`（最初の値は失敗で戻ってきた文。JS なしのサーバーの描画用）にし、送ったときに `body = ''` と代入する。`$effect.pre` で **新しいコメントの失敗が届いたときだけ** 送った文を入れ直す。失敗が返ると `failure` が新しいオブジェクトに替わるので、同じ文でまた失敗しても戻る（React の 2 つで `key` に回数を混ぜたのと同じ問題が、ここでは起きない）。最初は Svelte 5.25 からの書き換えられる `$derived`（`let body = $derived(failure?.values?.body ?? '')`）で書いていたが、ページの `form` は 1 つなので、コメントの失敗の後にステータスを変えると `failure` が消え、打ち直していた文が空に戻った（レビューで指摘されて直した）
 
 ### 書いた後: `refreshAll`（`use:enhance` が自動で呼ぶ）
 
