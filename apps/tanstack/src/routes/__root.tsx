@@ -1,4 +1,9 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import {
+  HeadContent,
+  Link,
+  Scripts,
+  createRootRoute,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtoolsPanel } from '@tanstack/react-router-devtools'
 import { TanStackDevtools } from '@tanstack/react-devtools'
 
@@ -26,6 +31,15 @@ export const Route = createRootRoute({
     ],
   }),
   shellComponent: RootDocument,
+  // どのルートにも合わない URL（と、notFoundComponent を持たないルートの notFound()）
+  notFoundComponent: () => (
+    <main className="mx-auto w-full max-w-2xl p-8">
+      <h1 className="mb-4 text-2xl font-bold">見つかりません</h1>
+      <Link to="/" className="underline">
+        プロジェクトの一覧へ
+      </Link>
+    </main>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {

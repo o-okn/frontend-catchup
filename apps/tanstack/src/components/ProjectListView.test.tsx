@@ -1,6 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, screen } from '@testing-library/react'
 import { afterEach, expect, test } from 'vitest'
 import { ProjectListView } from './ProjectListView'
+import { renderInRouter } from './renderInRouter'
 
 afterEach(cleanup)
 
@@ -12,13 +13,14 @@ const project = {
   updatedAt: '2026-12-01T00:00:00.000Z',
 }
 
-test('プロジェクトの名前と説明を並べる', () => {
-  render(<ProjectListView projects={[project]} />)
-  expect(screen.getByRole('listitem').textContent).toContain(project.name)
+test('プロジェクトの名前と説明を並べ、詳細へリンクする', async () => {
+  await renderInRouter(<ProjectListView projects={[project]} />)
+  const link = await screen.findByRole('link', { name: project.name })
+  expect(link.getAttribute('href')).toBe('/projects/1')
   expect(screen.getByText(project.description)).toBeDefined()
 })
 
-test('プロジェクトがなければそう書く', () => {
-  render(<ProjectListView projects={[]} />)
-  expect(screen.getByText('プロジェクトはまだありません')).toBeDefined()
+test('プロジェクトがなければそう書く', async () => {
+  await renderInRouter(<ProjectListView projects={[]} />)
+  expect(await screen.findByText('プロジェクトはまだありません')).toBeDefined()
 })
