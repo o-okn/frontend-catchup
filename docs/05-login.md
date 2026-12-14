@@ -75,9 +75,9 @@ export const getCurrentUser = cache(async (): Promise<User> => {
 });
 ```
 
-一覧を取る [app/project-list.tsx](../apps/next/app/project-list.tsx) も、API が 401 を返したら `redirect("/login")` する。proxy は「入り口でのふるい」、本当の守りは API の 401 と、それを受けた `redirect()`、という二段構え。
+一覧を取る [app/(authed)/project-list.tsx](<../apps/next/app/(authed)/project-list.tsx>) も、API が 401 を返したら `redirect("/login")` する。proxy は「入り口でのふるい」、本当の守りは API の 401 と、それを受けた `redirect()`、という二段構え。
 
-- `cacheComponents: true` のもとでは、`headers()`・`cookies()` を読むコンポーネントは `<Suspense>` の内側に置く（外だと `build` がエラー）。[app/page.tsx](../apps/next/app/page.tsx) は、ユーザーの名前（`CurrentUser`）と一覧（`ProjectList`）を別々の `<Suspense>` で包んでいる。殻（見出し）は先に出て、ユーザーと一覧は後から流れてくる
+- `cacheComponents: true` のもとでは、`headers()`・`cookies()` を読むコンポーネントは `<Suspense>` の内側に置く（外だと `build` がエラー）。ユーザーの名前（`CurrentUser`）と一覧（`ProjectList`）は別々の `<Suspense>` で包んでいる（#8 で、ユーザーの名前はログイン後の画面の共通のレイアウト [app/(authed)/layout.tsx](<../apps/next/app/(authed)/layout.tsx>) に、一覧は [app/(authed)/page.tsx](<../apps/next/app/(authed)/page.tsx>) に分かれた）。殻（見出し）は先に出て、ユーザーと一覧は後から流れてくる
 - `<Suspense>` の内側で `redirect()` すると、すでに 200 で HTML を流し始めているので、HTTP の 307 ではなく、HTML の中の指示（`<meta http-equiv="refresh">` と RSC の `NEXT_REDIRECT`）で飛ぶ。Cookie がない普通のケースは proxy が 307 で先に飛ばすので、これは「Cookie はあるが無効」のときだけ
 - 戻り先は proxy でしか付けていない（Server Component からは今のパスが取りにくい）。無効な Cookie で飛ばされたときは、ログイン後に `/` へ戻る
 - `getCurrentUser` は React の `cache()` で包んだ。1 回の描画の中で何度呼んでも、API への問い合わせは 1 回になる
@@ -106,7 +106,7 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
 - フォームは Client Component（[app/login/login-form.tsx](../apps/next/app/login/login-form.tsx)）で、React 19 の `useActionState(login, {})` を使う。エラーの文言とボタンの「ログイン中…」を出すため。`<form action={formAction}>` は JS が届く前でも普通の POST として動く（Next.js がフォームに隠しフィールドを埋め込む）
 - `Set-Cookie` の書き写しは `cookies().set()` でする。Next.js には「生の `Set-Cookie` を足す」API がないので、API の `Set-Cookie` を名前・値・属性に分けて渡す（[lib/set-cookie.ts](../apps/next/lib/set-cookie.ts)）。`cookies().set()` は値を `encodeURIComponent` し直すので、先に `decodeURIComponent` で戻しておく（Better Auth の値には `%2B` などが入っている）
 - 戻り先 `redirect` は、ログイン画面のページ（Server Component）が `searchParams` から読んで、フォームの隠しフィールドに入れる
-- ログアウトは `<form action={logout}>` だけ（[app/current-user.tsx](../apps/next/app/current-user.tsx)）。Server Component の中にフォームを書け、ボタンのための Client Component は要らない
+- ログアウトは `<form action={logout}>` だけ（[app/(authed)/current-user.tsx](<../apps/next/app/(authed)/current-user.tsx>)）。Server Component の中にフォームを書け、ボタンのための Client Component は要らない
 
 ## TanStack Start
 
@@ -165,7 +165,7 @@ export const login = createServerFn({ method: 'POST' })
 
 ## React Router
 
-### ページの守り方: `loader` の先頭で確かめて `redirect` を投げる
+### ページの守り方: `loader` の先頭で確かめて `redirect` を投げる（#8 で middleware に移した）
 
 ```ts
 // apps/react-router/app/lib/session.server.ts
@@ -187,7 +187,8 @@ export async function loader({ request }: Route.LoaderArgs) {
 
 - loader は Web 標準の `Request` を受け取るので、`request.headers.get("cookie")` で Cookie を、`request.url` で今のパスを取れる。`redirect()` は `Location` ヘッダー付きの `Response` を作るだけで、それを `throw` すると React Router がそのまま返す（SSR なら 302、遷移なら `.data` の応答の中の指示）
 - **親のルートの loader では子を守れない。** React Router の loader は並列に動くので、レイアウトの loader で `redirect` を投げても、子の loader は動いてしまう。ドキュメント（Middleware のページ）の通り、守りたい loader・action はそれぞれ自分で確かめる
-- React Router v8 では **middleware** が常に有効（v7 の `future.v8_middleware`）。ルートモジュールで `export const middleware = [authMiddleware]` とすると、loader より前に動き、`next()` を呼ぶ前に `redirect` を投げれば子の loader は動かない。レイアウトの下の全部のページを守るならこちらが向く。いまログイン必須のページは `/` の 1 つだけなので、issue の通り loader で書いた。ページが増える #8（画面の構成）で middleware に移すか判断する
+- React Router v8 では **middleware** が常に有効（v7 の `future.v8_middleware`）。ルートモジュールで `export const middleware = [authMiddleware]` とすると、loader より前に動き、`next()` を呼ぶ前に `redirect` を投げれば子の loader は動かない。#6 の時点ではログイン必須のページが `/` の 1 つだけだったので、上のように loader で書いた
+- **#8 で middleware に移した。** プロジェクト・タスクの画面が増え、全部をレイアウト [app/routes/authed.tsx](../apps/react-router/app/routes/authed.tsx) の下に置いたので、そのレイアウトの `middleware` で `requireUser` を呼び、ユーザーを `context` に入れる形にした（[06 章](06-routing-and-layout.md#react-router)）。`requireUser` 自体は上のまま
 
 ### ログイン・ログアウト: `<Form>` と `action`
 
@@ -237,8 +238,8 @@ API は、ログインから 1 日以上たったセッションを使うと、�
 | | Next.js | TanStack Start | React Router |
 | --- | --- | --- | --- |
 | Cookie を読む | `headers()` / `cookies()`（`next/headers`。どこからでも呼べる） | `getRequestHeader('cookie')`（`@tanstack/react-start/server`。サーバー関数の中） | `request.headers.get("cookie")`（loader・action の引数） |
-| 守る場所 | `proxy.ts`（Cookie があるか）+ データを取るところ（API の 401） | pathless レイアウトの `beforeLoad` + サーバー関数（API の 401） | 各 loader の先頭（v8 なら middleware も） |
-| 未ログインのとき | proxy が 307 | `beforeLoad` が `redirect` を投げる（SSR は 307、遷移はブラウザで） | loader が `redirect` を投げる（SSR は 302） |
+| 守る場所 | `proxy.ts`（Cookie があるか）+ データを取るところ（API の 401） | pathless レイアウトの `beforeLoad` + サーバー関数（API の 401） | レイアウトの `middleware`（#6 では各 loader の先頭） |
+| 未ログインのとき | proxy が 307 | `beforeLoad` が `redirect` を投げる（SSR は 307、遷移はブラウザで） | middleware が `redirect` を投げる（SSR は 302） |
 | ログインの送信先 | Server Action | `createServerFn`（RPC） | ルートの `action` |
 | フォーム | `<form action={...}>` + `useActionState`。JS なしでも動く | `onSubmit` で `useServerFn` を呼ぶ。JS が要る | `<Form method="post">`。JS なしでも動く |
 | `Set-Cookie` の書き写し | `cookies().set()` に分解して渡す | `appendResponseHeader('set-cookie', [...])` | `redirect(to, { headers })` |
@@ -276,7 +277,7 @@ pnpm --filter react-router-app dev     # 3003
 
 ## 読むファイル
 
-- Next.js: [proxy.ts](../apps/next/proxy.ts)・[lib/session.ts](../apps/next/lib/session.ts)・[lib/session-cookie.ts](../apps/next/lib/session-cookie.ts)・[lib/set-cookie.ts](../apps/next/lib/set-cookie.ts)・[app/auth-actions.ts](../apps/next/app/auth-actions.ts)・[app/login/page.tsx](../apps/next/app/login/page.tsx)・[app/login/login-form.tsx](../apps/next/app/login/login-form.tsx)・[app/current-user.tsx](../apps/next/app/current-user.tsx)・[app/project-list.tsx](../apps/next/app/project-list.tsx)
+- Next.js: [proxy.ts](../apps/next/proxy.ts)・[lib/session.ts](../apps/next/lib/session.ts)・[lib/session-cookie.ts](../apps/next/lib/session-cookie.ts)・[lib/set-cookie.ts](../apps/next/lib/set-cookie.ts)・[app/auth-actions.ts](../apps/next/app/auth-actions.ts)・[app/login/page.tsx](../apps/next/app/login/page.tsx)・[app/login/login-form.tsx](../apps/next/app/login/login-form.tsx)・[app/(authed)/current-user.tsx](<../apps/next/app/(authed)/current-user.tsx>)・[app/(authed)/project-list.tsx](<../apps/next/app/(authed)/project-list.tsx>)
 - TanStack Start: [src/routes/\_authed.tsx](../apps/tanstack/src/routes/_authed.tsx)・[src/routes/login.tsx](../apps/tanstack/src/routes/login.tsx)・[src/server/auth.ts](../apps/tanstack/src/server/auth.ts)・[src/server/projects.ts](../apps/tanstack/src/server/projects.ts)
-- React Router: [app/routes.ts](../apps/react-router/app/routes.ts)・[app/lib/session.server.ts](../apps/react-router/app/lib/session.server.ts)・[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)・[app/routes/login.tsx](../apps/react-router/app/routes/login.tsx)・[app/routes/logout.tsx](../apps/react-router/app/routes/logout.tsx)
+- React Router: [app/routes.ts](../apps/react-router/app/routes.ts)・[app/lib/session.server.ts](../apps/react-router/app/lib/session.server.ts)・[app/routes/authed.tsx](../apps/react-router/app/routes/authed.tsx)・[app/routes/home.tsx](../apps/react-router/app/routes/home.tsx)・[app/routes/login.tsx](../apps/react-router/app/routes/login.tsx)・[app/routes/logout.tsx](../apps/react-router/app/routes/logout.tsx)
 - 公式のドキュメント: Next.js は `apps/next/node_modules/next/dist/docs/app/guides/authentication.md`・`authentication-with-cache-components.md`・`api-reference/file-conventions/proxy.md`、[TanStack Start の Authentication](https://tanstack.com/start/latest/docs/framework/react/guide/authentication)、[React Router の Middleware](https://reactrouter.com/how-to/middleware)
