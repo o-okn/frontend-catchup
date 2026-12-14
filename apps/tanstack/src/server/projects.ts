@@ -1,8 +1,10 @@
 import { notFound, redirect } from '@tanstack/react-router'
 import { createServerFn } from '@tanstack/react-start'
-import { getRequestHeader } from '@tanstack/react-start/server'
+import { getRequest, getRequestHeader } from '@tanstack/react-start/server'
 import { createClient } from 'api/client'
 import { apiUrl } from '#/lib/api'
+import { toApiQuery, validateTaskSearch } from '#/lib/task-search'
+import type { TaskSearch } from '#/lib/task-search'
 
 function client() {
   return createClient(apiUrl(), {
@@ -43,13 +45,26 @@ export const getProject = createServerFn({ method: 'GET' })
     return res.json()
   })
 
+// サーバー関数は RPC として誰からでも呼べるので、検索パラメータもここで確かめ直す
+const byProjectAndSearch = (data: {
+  projectId: number
+  search?: TaskSearch
+}) => ({
+  projectId: data.projectId,
+  search: validateTaskSearch(data.search ?? {}),
+})
+
 export const getTasks = createServerFn({ method: 'GET' })
-  .validator(byProject)
+  .validator(byProjectAndSearch)
   .handler(async ({ data }) => {
-    const res = await client().api.projects[':projectId'].tasks.$get({
-      param: { projectId: String(data.projectId) },
-      query: {},
-    })
+    const res = await client().api.projects[':projectId'].tasks.$get(
+      {
+        param: { projectId: String(data.projectId) },
+        query: toApiQuery(data.search),
+      },
+      // ブラウザがこの RPC を取り消したら（次の絞り込みが始まった）、API への問い合わせも止める
+      { init: { signal: getRequest().signal } },
+    )
     if (res.status !== 200) fail(res, 'タスク')
     return res.json()
   })

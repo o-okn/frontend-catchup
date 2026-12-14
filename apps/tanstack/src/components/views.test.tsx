@@ -24,12 +24,42 @@ const task = {
 test('タスクの一覧は詳細へのリンク', async () => {
   await renderInRouter(
     <TaskListView
+      projectId={1}
       page={{ items: [task], page: 1, perPage: 20, total: 1, totalPages: 1 }}
+      search={{}}
     />,
   )
   const link = await screen.findByRole('link', { name: task.title })
   expect(link.getAttribute('href')).toBe('/projects/1/tasks/7')
-  expect(screen.getByText('進行中')).toBeDefined()
+  expect(screen.getByText('進行中・高・2026-12-20・佐藤 葵')).toBeDefined()
+  expect(screen.queryByRole('navigation')).toBeNull()
+})
+
+test('ページ送りは絞り込みを残してページだけを変える', async () => {
+  await renderInRouter(
+    <TaskListView
+      projectId={1}
+      page={{ items: [task], page: 2, perPage: 10, total: 25, totalPages: 3 }}
+      search={{ status: 'doing', page: 2 }}
+    />,
+    '/projects/1?status=doing&page=2',
+  )
+  const prev = await screen.findByRole('link', { name: '前へ' })
+  expect(prev.getAttribute('href')).toBe('/projects/1?status=doing')
+  expect(screen.getByRole('link', { name: '次へ' }).getAttribute('href')).toBe(
+    '/projects/1?status=doing&page=3',
+  )
+})
+
+test('絞り込みで 0 件なら、そう出す', async () => {
+  await renderInRouter(
+    <TaskListView
+      projectId={1}
+      page={{ items: [], page: 1, perPage: 10, total: 0, totalPages: 0 }}
+      search={{ status: 'done' }}
+    />,
+  )
+  expect(await screen.findByText('条件に合うタスクはありません')).toBeDefined()
 })
 
 test('タスクの詳細とコメント', async () => {

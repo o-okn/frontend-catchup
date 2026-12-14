@@ -1,34 +1,91 @@
 import { Link } from '@tanstack/react-router'
 import type { TaskPage } from '#/lib/api'
-import { statusLabel } from '#/lib/labels'
+import { priorityLabel, statusLabel } from '#/lib/labels'
+import type { TaskSearch } from '#/lib/task-search'
 
-export function TaskListView({ page }: { page: TaskPage }) {
-  if (page.items.length === 0) {
-    return <p>タスクはまだありません</p>
-  }
+export function TaskListView({
+  projectId,
+  page,
+  search,
+}: {
+  projectId: number
+  page: TaskPage
+  search: TaskSearch
+}) {
+  const filtered =
+    search.status !== undefined ||
+    search.assigneeId !== undefined ||
+    search.q !== undefined
   return (
     <section>
       <h2 className="mb-2 font-semibold">タスク（{page.total} 件）</h2>
-      <ul className="divide-y divide-zinc-200 rounded border border-zinc-200">
-        {page.items.map((task) => (
-          <li key={task.id} className="flex justify-between gap-4 p-3">
+      {page.items.length === 0 ? (
+        <p>
+          {page.total > 0
+            ? 'このページにはタスクがありません'
+            : filtered
+              ? '条件に合うタスクはありません'
+              : 'タスクはまだありません'}
+        </p>
+      ) : (
+        <ul className="divide-y divide-zinc-200 rounded border border-zinc-200">
+          {page.items.map((task) => (
+            <li key={task.id} className="flex justify-between gap-4 p-3">
+              <Link
+                to="/projects/$projectId/tasks/$taskId"
+                params={{ projectId: task.projectId, taskId: task.id }}
+                className="underline"
+              >
+                {task.title}
+              </Link>
+              <span className="shrink-0 text-sm text-zinc-600">
+                {statusLabel[task.status]}・{priorityLabel[task.priority]}
+                {task.dueAt && `・${task.dueAt}`}
+                {task.assignee && `・${task.assignee.name}`}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {page.totalPages > 1 && (
+        <nav
+          aria-label="ページ送り"
+          className="mt-3 flex items-center gap-4 text-sm"
+        >
+          {/* 検索パラメータを関数で書き換える。絞り込みはそのままにページだけを変える（型も付く） */}
+          {page.page > 1 ? (
             <Link
-              to="/projects/$projectId/tasks/$taskId"
-              params={{ projectId: task.projectId, taskId: task.id }}
+              to="/projects/$projectId"
+              params={{ projectId }}
+              search={(prev) => ({
+                ...prev,
+                page: page.page > 2 ? page.page - 1 : undefined,
+              })}
+              resetScroll={false}
               className="underline"
             >
-              {task.title}
+              前へ
             </Link>
-            <span className="shrink-0 text-sm text-zinc-600">
-              {statusLabel[task.status]}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {page.total > page.items.length && (
-        <p className="mt-2 text-sm text-zinc-600">
-          先頭の {page.items.length} 件を表示しています
-        </p>
+          ) : (
+            <span className="text-zinc-400">前へ</span>
+          )}
+          <span>
+            {page.page} / {page.totalPages} ページ
+          </span>
+          {page.page < page.totalPages ? (
+            <Link
+              to="/projects/$projectId"
+              params={{ projectId }}
+              search={(prev) => ({ ...prev, page: page.page + 1 })}
+              resetScroll={false}
+              className="underline"
+            >
+              次へ
+            </Link>
+          ) : (
+            <span className="text-zinc-400">次へ</span>
+          )}
+        </nav>
       )}
     </section>
   )
