@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm'
 import type { Db } from './client.js'
 import {
   comments,
@@ -76,6 +77,7 @@ export const seed = async (db: Db) => {
     await tx.delete(projectMembers)
     await tx.delete(projects)
     await tx.delete(users)
+    await tx.run(sql`delete from sqlite_sequence`)
 
     await tx.insert(users).values(
       seedUsers.map((user, i) => ({

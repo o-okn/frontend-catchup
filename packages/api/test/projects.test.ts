@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { seed } from '../src/db/seed.js'
 import { setupTestApp } from './setup.js'
 
 let ctx: Awaited<ReturnType<typeof setupTestApp>>
@@ -47,5 +48,16 @@ describe('ルートがない', () => {
     const res = await ctx.app.request('/api/nothing')
     expect(res.status).toBe(404)
     expect(await res.json()).toMatchObject({ error: { code: 'not_found' } })
+  })
+})
+
+describe('シード', () => {
+  it('入れ直しても ID は 1 から振られる', async () => {
+    await seed(ctx.db)
+    const res = await ctx.app.request('/api/projects')
+    const body = await res.json()
+    expect(body.items.map((p: { id: number }) => p.id)).toEqual([1, 2])
+    const tasks = await (await ctx.app.request('/api/projects/1/tasks?sort=createdAt&order=asc&perPage=1')).json()
+    expect(tasks.items[0].id).toBe(1)
   })
 })
