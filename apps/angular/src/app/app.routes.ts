@@ -9,6 +9,12 @@ export const routes: Routes = [
   { path: 'login', component: Login, title: 'ログイン' },
   // 遷移の失敗の受け皿なので遅延読み込みにしない（チャンクが読めない失敗のとき、ここへの遷移まで失敗して繰り返さないように）
   { path: 'navigation-error', component: NavigationError, title: '読み込めませんでした' },
+  // API を呼ばない実験のページ。ログインの枠（authGuard）の外なので、ログインは要らない。
+  // title を付けない（ページの effect がタイトルを書き換えるので、ルーターには触らせない）
+  {
+    path: 'lab/reactivity',
+    loadComponent: () => import('./lab/reactivity-lab').then((m) => m.ReactivityLab),
+  },
   {
     // ログイン後の枠。path が空なので URL には出ない。ガードは枠に入るときに 1 回だけ動く
     path: '',

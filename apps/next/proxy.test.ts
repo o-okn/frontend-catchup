@@ -23,3 +23,8 @@ test("ログイン画面そのものは Cookie がなくても通す", () => {
   const res = proxy(new NextRequest("http://localhost:3001/login"));
   expect(res.headers.get("location")).toBeNull();
 });
+
+test("実験のページ（/lab/...）は Cookie がなくても通す", () => {
+  const res = proxy(new NextRequest("http://localhost:3001/lab/reactivity"));
+  expect(res.headers.get("location")).toBeNull();
+});

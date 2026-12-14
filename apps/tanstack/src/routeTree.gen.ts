@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthedRouteImport } from './routes/_authed'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as LabReactivityRouteImport } from './routes/lab/reactivity'
 import { Route as AuthedProjectsProjectIdRouteImport } from './routes/_authed/projects/$projectId'
 import { Route as AuthedProjectsProjectIdIndexRouteImport } from './routes/_authed/projects/$projectId/index'
 import { Route as AuthedProjectsProjectIdTasksTaskIdRouteImport } from './routes/_authed/projects/$projectId/tasks/$taskId'
@@ -31,6 +32,11 @@ const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthedRoute,
+} as any)
+const LabReactivityRoute = LabReactivityRouteImport.update({
+  id: '/lab/reactivity',
+  path: '/lab/reactivity',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthedProjectsProjectIdRoute = AuthedProjectsProjectIdRouteImport.update({
   id: '/projects/$projectId',
@@ -65,6 +71,7 @@ const AuthedProjectsProjectIdTasksTaskIdEditRoute =
 export interface FileRoutesByFullPath {
   '/': typeof AuthedIndexRoute
   '/login': typeof LoginRoute
+  '/lab/reactivity': typeof LabReactivityRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdRouteWithChildren
   '/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
   '/projects/$projectId/tasks/$taskId': typeof AuthedProjectsProjectIdTasksTaskIdRoute
@@ -73,6 +80,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
+  '/lab/reactivity': typeof LabReactivityRoute
   '/': typeof AuthedIndexRoute
   '/projects/$projectId': typeof AuthedProjectsProjectIdIndexRoute
   '/projects/$projectId/tasks/$taskId': typeof AuthedProjectsProjectIdTasksTaskIdRoute
@@ -83,6 +91,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_authed': typeof AuthedRouteWithChildren
   '/login': typeof LoginRoute
+  '/lab/reactivity': typeof LabReactivityRoute
   '/_authed/': typeof AuthedIndexRoute
   '/_authed/projects/$projectId': typeof AuthedProjectsProjectIdRouteWithChildren
   '/_authed/projects/$projectId/': typeof AuthedProjectsProjectIdIndexRoute
@@ -95,6 +104,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/login'
+    | '/lab/reactivity'
     | '/projects/$projectId'
     | '/projects/$projectId/'
     | '/projects/$projectId/tasks/$taskId'
@@ -103,6 +113,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/login'
+    | '/lab/reactivity'
     | '/'
     | '/projects/$projectId'
     | '/projects/$projectId/tasks/$taskId'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_authed'
     | '/login'
+    | '/lab/reactivity'
     | '/_authed/'
     | '/_authed/projects/$projectId'
     | '/_authed/projects/$projectId/'
@@ -123,6 +135,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthedRoute: typeof AuthedRouteWithChildren
   LoginRoute: typeof LoginRoute
+  LabReactivityRoute: typeof LabReactivityRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -147,6 +160,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof AuthedIndexRouteImport
       parentRoute: typeof AuthedRoute
+    }
+    '/lab/reactivity': {
+      id: '/lab/reactivity'
+      path: '/lab/reactivity'
+      fullPath: '/lab/reactivity'
+      preLoaderRoute: typeof LabReactivityRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authed/projects/$projectId': {
       id: '/_authed/projects/$projectId'
@@ -224,6 +244,7 @@ const AuthedRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   AuthedRoute: AuthedRouteWithChildren,
   LoginRoute: LoginRoute,
+  LabReactivityRoute: LabReactivityRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,0 +1,38 @@
+<!-- count('page') はこのビューを確かめ直すたびに呼ばれる（属性は null なので付かない） -->
+<main class="mx-auto w-full max-w-3xl p-8" [attr.data-lab]="count('page')">
+  <h1 class="mb-2 text-2xl font-bold">リアクティビティの実験（Angular）</h1>
+  <p class="mb-2 text-sm text-gray-600">
+    1 件を切り替えたとき、何が何回動いたかを数える。数は直前の操作のもの。page:
+    ページのテンプレートの評価、rows: 行のテンプレートの評価、derived: 完了数の computed、effect:
+    タイトルを書き換える effect。
+  </p>
+  <p data-testid="completed">完了 {{ completed() }} / {{ tasks().length }}</p>
+  <p class="flex gap-2">
+    <button
+      type="button"
+      id="toggle"
+      class="rounded border px-2 py-1"
+      (click)="run('タスク 1 の切り替え', () => toggle(1))"
+    >
+      タスク 1 を切り替える
+    </button>
+    <button
+      type="button"
+      id="increment"
+      class="rounded border px-2 py-1"
+      (click)="run('関係ないカウンター', () => increment())"
+    >
+      関係ないカウンター: {{ counter() }}
+    </button>
+  </p>
+  <pre id="lab-counts" aria-live="polite" class="my-2 bg-gray-100 p-2"></pre>
+  <ul class="columns-4 text-sm">
+    @for (task of tasks(); track task.id) {
+      <li
+        app-lab-task-row
+        [task]="task"
+        (toggle)="run('タスク ' + $event + ' の切り替え', () => toggle($event))"
+      ></li>
+    }
+  </ul>
+</main>
