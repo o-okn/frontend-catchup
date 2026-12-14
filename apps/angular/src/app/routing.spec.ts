@@ -66,7 +66,9 @@ describe('ルーティング', () => {
     await navigation;
     // どちらにも答える前に、両方のリクエストが出ている
     const projectReq = await vi.waitFor(() => http.expectOne(`${api}/api/projects/1`));
-    const tasksReq = await vi.waitFor(() => http.expectOne(`${api}/api/projects/1/tasks`));
+    const tasksReq = await vi.waitFor(() =>
+      http.expectOne(`${api}/api/projects/1/tasks?perPage=10`),
+    );
     projectReq.flush(project);
     tasksReq.flush({ items: [task], page: 1, perPage: 20, total: 1, totalPages: 1 });
 
@@ -85,7 +87,10 @@ describe('ルーティング', () => {
     await navigation;
     (await vi.waitFor(() => http.expectOne(`${api}/api/projects/999`))).flush(null, notFound);
     // 子（タスクの一覧）も出したリクエストは、外れた後なので答えても画面に出ない
-    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/999/tasks`))).flush(null, notFound);
+    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/999/tasks?perPage=10`))).flush(
+      null,
+      notFound,
+    );
 
     expect(await screen.findByText('プロジェクトが見つかりません。')).toBeTruthy();
   });
@@ -112,14 +117,14 @@ describe('ルーティング', () => {
     await signIn(http);
     await navigation;
     (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1`))).flush(project);
-    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1/tasks`))).flush(
+    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1/tasks?perPage=10`))).flush(
       { error: { code: 'simulated_failure', message: '意図的な失敗です' } },
       { status: 503, statusText: 'Service Unavailable' },
     );
 
     expect((await screen.findByRole('alert')).textContent).toContain('意図的な失敗です');
     (await screen.findByRole('button', { name: 'もう一度' })).click();
-    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1/tasks`))).flush({
+    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1/tasks?perPage=10`))).flush({
       items: [task],
       page: 1,
       perPage: 20,
@@ -148,5 +153,44 @@ describe('ルーティング', () => {
     await signIn(http);
     (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1`))).flush(project);
     await vi.waitFor(() => expect(TestBed.inject(Router).url).toBe('/projects/1'));
+  });
+
+  it('URL の検索パラメータで絞り込み、フォームの操作で URL を変える', async () => {
+    const { harness, http } = await setup();
+
+    const navigation = harness.navigateByUrl('/projects/1?status=doing&sort=id&page=2');
+    await signIn(http);
+    await navigation;
+    (await vi.waitFor(() => http.expectOne(`${api}/api/projects/1`))).flush(project);
+    // 知らない並べ替え（id）は捨てる
+    (
+      await vi.waitFor(() =>
+        http.expectOne(`${api}/api/projects/1/tasks?status=doing&page=2&perPage=10`),
+      )
+    ).flush({ items: [task], page: 2, perPage: 10, total: 21, totalPages: 3 });
+
+    expect(await screen.findByText('2 / 3 ページ')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '次へ' }).getAttribute('href')).toBe(
+      '/projects/1?status=doing&page=3',
+    );
+    const status = screen.getByRole<HTMLSelectElement>('combobox', { name: 'ステータス' });
+    expect(status.value).toBe('doing');
+    expect(
+      screen.getByRole<HTMLSelectElement>('combobox', { name: '担当者' }).options,
+    ).toHaveLength(2);
+
+    // ステータスを変えると 1 ページ目に戻る。取り直している間も前の一覧を出しておく
+    status.value = 'done';
+    fireEvent.change(status);
+    const req = await vi.waitFor(() =>
+      http.expectOne(`${api}/api/projects/1/tasks?status=done&perPage=10`),
+    );
+    expect(TestBed.inject(Router).url).toBe('/projects/1?status=done');
+    expect(screen.getByText('タスク（21 件）').closest('section')?.getAttribute('aria-busy')).toBe(
+      'true',
+    );
+    req.flush({ items: [], page: 1, perPage: 10, total: 0, totalPages: 0 });
+
+    expect(await screen.findByText('条件に合うタスクはありません')).toBeTruthy();
   });
 });

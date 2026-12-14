@@ -19,7 +19,8 @@ export class ProjectLayout {
   // withComponentInputBinding が URL の :projectId を入れる。文字列なので numberAttribute で数に
   readonly projectId = input.required<number, unknown>({ transform: numberAttribute });
 
-  protected readonly project = httpResource<ProjectDetail>(
+  // 子のルート（タスクの一覧）も担当者の選択肢に使うので公開する（inject(ProjectLayout) で読む）
+  readonly project = httpResource<ProjectDetail>(
     () => `${this.apiUrl}/api/projects/${this.projectId()}`,
   );
   protected readonly notFound = computed(() => isNotFound(this.project.error()));
