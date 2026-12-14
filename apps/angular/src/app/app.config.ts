@@ -1,15 +1,21 @@
 import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
 import { provideClientHydration, withHttpTransferCacheOptions } from '@angular/platform-browser';
+import { credentialsInterceptor } from './credentials.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
+    provideHttpClient(withInterceptors([credentialsInterceptor])),
     provideClientHydration(
-      // 仮: サーバーで Cookie を付けた応答もブラウザに渡す（dev-session.interceptor.ts と一緒に #7 で見直す）
-      withHttpTransferCacheOptions({ includeRequestsWithAuthHeaders: true }),
+      // Cookie 付きの応答も、サーバーからブラウザへ渡す（docs/05-login.md の Angular の節）
+      withHttpTransferCacheOptions({
+        includeRequestsWithAuthHeaders: true,
+        includeRequestsWithCredentials: true,
+      }),
     ),
   ],
 };
