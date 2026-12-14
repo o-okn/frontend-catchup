@@ -1,5 +1,13 @@
 <script setup lang="ts">
+definePageMeta({ middleware: 'auth' })
+
+// サーバーでは、useFetch が受け取ったリクエストの Cookie を付けて自分のサーバールートを呼ぶ
 const { data, status, error } = await useFetch('/api/projects')
+
+// ミドルウェアを通った後にセッションが切れていた
+if (error.value?.statusCode === 401) {
+  await navigateTo({ path: '/login', query: { redirect: useRoute().fullPath } })
+}
 
 // サーバールートの createError の message は、応答の本文（error.data）に入る
 const errorMessage = computed(() => {

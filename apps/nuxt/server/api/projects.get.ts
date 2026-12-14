@@ -1,9 +1,8 @@
 import { createClient } from 'api/client'
 
 export default defineEventHandler(async (event) => {
-  const { apiUrl } = useRuntimeConfig(event)
-  const client = createClient(apiUrl, {
-    headers: { cookie: await devSessionCookie(apiUrl, getRequestURL(event).origin) },
+  const client = createClient(apiUrlOf(event), {
+    headers: { cookie: requestCookie(event) },
   })
   const res = await client.api.projects.$get()
   if (res.status !== 200) {
