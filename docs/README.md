@@ -19,7 +19,7 @@
 | [08. フォームとミューテーション・楽観的更新](08-forms-and-mutations.md) | 作成・編集・ステータス・コメント、422 の表示、書いた後の読み直し、JS を切ったとき | 7 つ |
 | [09. リアクティビティ](09-reactivity.md) | 仮想 DOM の再レンダリング・Proxy・シグナル・コンパイラ。同じ実験のページで「何がもう一度動くか」を数える | 8 つ（`/lab/reactivity`） |
 | [10. レンダリングの方式](10-rendering.md) | SSR・CSR・RSC・ストリーミング・ハイドレーション、Astro の islands との比較 | 8 つ |
-| [11. テスト](11-testing.md) | コンポーネントのテストと E2E の役割分担、テストのしやすさの差 | 8 つ（`e2e/`） |
+| [11. テスト](11-testing.md) | コンポーネントのテストと E2E の役割分担、テストのしやすさの差、lint が見ているもの | 8 つ（`e2e/`） |
 | [12. デプロイ先とアダプター](12-deploy-targets.md) | ビルドの出力、Nitro のプリセット・adapter、Next.js と Vercel・OpenNext、Workers で何が変わるか | 8 つ |
 | [13. ビルドとパフォーマンス](13-build-and-performance.md) | Vite と Rolldown・Turbopack・esbuild、ビルドの時間、JS の量、Lighthouse | 8 つ（`e2e/perf/`） |
 | [早見表](cheatsheet.md) | ルーティング・データ取得・フォーム・状態・テスト・ビルドの書き方の対応を 1 行ずつ | 7 つ |

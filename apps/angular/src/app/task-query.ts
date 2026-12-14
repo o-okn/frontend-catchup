@@ -2,14 +2,14 @@ import { taskSortKeys, taskStatuses, type TaskSortKey, type TaskStatus } from 'a
 
 // タスクの一覧の絞り込み・並べ替え・ページ。URL の検索パラメータに持つ。
 // 既定値のもの（並べ替えが createdAt、順が desc、1 ページ目）は URL に出さないので undefined
-export type TaskQuery = {
+export interface TaskQuery {
   status?: TaskStatus;
   assigneeId?: string;
   q?: string;
   sort?: TaskSortKey;
   order?: 'asc';
   page?: number;
-};
+}
 
 // 1 ページの件数。ページ送りが見えるよう API の既定（20）より少なくする。URL には出さない
 export const perPage = 10;

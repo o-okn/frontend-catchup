@@ -23,6 +23,8 @@ type AppWithGlobalErrors = ApplyGlobalResponse<
   }
 >
 
+// Hono のドキュメントの書き方（型を取るためだけの値）
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const client = hc<AppWithGlobalErrors>('')
 export type Client = typeof client
 

@@ -4,7 +4,7 @@ import { RouteErrorView } from "~/components/route-error-view";
 import { apiFailure, createServerClient } from "~/lib/api.server";
 import { requestCookie } from "~/lib/session.server";
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [{ title: "タスク管理（React Router）" }];
 }
 

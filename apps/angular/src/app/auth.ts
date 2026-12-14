@@ -3,7 +3,11 @@ import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { API_URL } from './api-url';
 
-export type User = { id: string; name: string; email: string };
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class Auth {

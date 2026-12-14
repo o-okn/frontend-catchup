@@ -75,7 +75,7 @@ React の 3 つは同じ React のコンポーネントを置いたので、1 �
 | ページ全体を描く | 描けない（`async` の Server Component） | `createRouter` + `createMemoryHistory` で包む | `createRoutesStub` | `renderSuspended` | `MemoryRouter` で包む | `+page.svelte` に `data` を渡す | `RouterTestingHarness` | [11](11-testing.md#違いと理由) |
 | E2E で初めて通るもの | Server/Client の境目、Server Action の往復、`useOptimistic` の確定 | サーバー関数の RPC、`router.invalidate` | action の後の再検証 | サーバールート → API | `"use server"` の RPC、single flight | `use:enhance` と再検証 | SSR からハイドレーションへの受け渡し | [11](11-testing.md#違いと理由) |
 | 型の確認（`pnpm typecheck`） | `next typegen && tsc --noEmit` | `tsc --noEmit` | `react-router typegen && tsc` | `nuxt typecheck`（`vue-tsc`） | `tsc` | `svelte-kit sync && svelte-check` | `ngc -p tsconfig.app.json --noEmit`（`.spec` も） | [03](03-react-meta-frameworks.md#モノレポに乗せるために変えたこと)・[04](04-other-meta-frameworks.md#モノレポに乗せるために変えたこと) |
-| lint（`pnpm lint`） | `eslint`（`eslint-config-next`） | `eslint`（`@tanstack/eslint-config`） | なし（create コマンドが入れない） | `eslint .`（`@nuxt/eslint`） | なし（create コマンドが入れない） | `prettier --check . && eslint .` | `prettier --check .` | [03](03-react-meta-frameworks.md#ディレクトリ構成)・[04](04-other-meta-frameworks.md#モノレポに乗せるために変えたこと) |
+| lint（`pnpm lint`） | `eslint`（`eslint-config-next`） | `eslint`（`@tanstack/eslint-config`） | `eslint .`（typescript-eslint + `eslint-plugin-react-hooks`） | `eslint .`（`@nuxt/eslint`） | `eslint .`（typescript-eslint） | `prettier --check . && eslint .` | `ng lint && prettier --check .`（`angular-eslint`） | [11](11-testing.md#lint-が見ているもの) |
 
 E2E（`pnpm e2e`）は 8 つのアプリに同じシナリオを流す。アプリごとの差は [e2e/apps.ts](../e2e/apps.ts) の設定だけ（[11 章](11-testing.md#e2e-の作り)）。
 

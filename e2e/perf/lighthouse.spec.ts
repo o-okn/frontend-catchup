@@ -99,7 +99,9 @@ for (const app of apps) {
         })
       }
       const scores = runs.map((r) => r.score)
-      const { lhr, ...picked } = [...runs].sort((a, b) => a.score - b.score)[Math.floor(runs.length / 2)]
+      const median = [...runs].sort((a, b) => a.score - b.score)[Math.floor(runs.length / 2)]
+      if (!median) throw new Error(`${target.path} の計測の結果がない`)
+      const { lhr, ...picked } = median
       rows.push({ ...picked, scores })
       // 採った回の結果を丸ごと残す（Lighthouse Viewer で開ける。どの資源が遅いかなどの詳しい内訳）
       writeResult(`lighthouse-${label}/${app.name}${target.path.replaceAll('/', '_')}`, lhr)

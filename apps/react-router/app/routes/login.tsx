@@ -4,7 +4,7 @@ import { apiUrl } from "~/lib/api.server";
 import { safeRedirect } from "~/lib/redirect";
 import { browserOrigin, setCookieHeaders } from "~/lib/session.server";
 
-export function meta({}: Route.MetaArgs) {
+export function meta() {
   return [{ title: "ログイン（React Router）" }];
 }
 

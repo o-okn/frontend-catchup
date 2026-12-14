@@ -23,14 +23,17 @@ export function CommentForm({
       ? fetcher.data
       : failure;
 
-  // 送った回数。失敗した本文を戻す textarea の key に混ぜ、同じ本文でまた失敗しても作り直す
+  // 送った回数。失敗した本文を戻す textarea の key に混ぜ、同じ本文でまた失敗しても作り直す。
+  // 送り始めた描画の中で数える（前の描画の fetcher.state と比べる）
   const [attempt, setAttempt] = useState(0);
+  const [prevState, setPrevState] = useState(fetcher.state);
+  if (fetcher.state !== prevState) {
+    setPrevState(fetcher.state);
+    if (fetcher.state === "submitting") setAttempt((n) => n + 1);
+  }
   // 送り始めたら入力を空にする。fetcher.Form の onSubmit で空にすると、送る中身まで空になる
   useEffect(() => {
-    if (fetcher.state === "submitting") {
-      formRef.current?.reset();
-      setAttempt((n) => n + 1);
-    }
+    if (fetcher.state === "submitting") formRef.current?.reset();
   }, [fetcher.state]);
 
   return (
