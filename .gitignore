@@ -11,3 +11,6 @@ coverage/
 *.db-journal
 *.db-wal
 *.db-shm
+
+# docs/13 の測定の結果（e2e/perf）
+perf-results/
