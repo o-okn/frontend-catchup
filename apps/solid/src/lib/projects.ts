@@ -1,6 +1,7 @@
 import { query } from "@solidjs/router";
 import { createClient } from "api/client";
 import { apiUrl, requestCookie } from "./server/session";
+import { parseTaskQuery, toApiQuery, type TaskQuery } from "./task-query";
 
 // API の失敗の振り分け（4 つの query で共通）。
 // - 401: 例外。ログイン画面へ飛ばすのは (authed).tsx の getUser（戻り先を知っているのはそちら。
@@ -38,11 +39,15 @@ export const getProject = query(async (projectId: number) => {
   return await res.json();
 }, "project");
 
-export const getTasks = query(async (projectId: number) => {
+// 絞り込みの条件も引数にする。query のキャッシュのキーは引数から作られる（"tasks[1,{"status":"doing"}]"）ので、
+// 条件ごとに別のキャッシュになる
+export const getTasks = query(async (projectId: number, search: TaskQuery) => {
   "use server";
+  // ブラウザから呼ばれる RPC なので、引数は誰でも作れる。もう一度確かめてから API に渡す
+  const safe = parseTaskQuery({ ...search, page: search.page === undefined ? undefined : String(search.page) });
   const res = await client().api.projects[":projectId"].tasks.$get({
     param: { projectId: String(projectId) },
-    query: {}
+    query: toApiQuery(safe)
   });
   if (res.status !== 200) return await fail(res);
   return await res.json();

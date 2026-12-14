@@ -55,32 +55,48 @@ describe("<ProjectList />", () => {
 });
 
 describe("<TaskList />", () => {
-  it("タスクの詳細へのリンクとステータスを並べる", async () => {
-    renderInRouter(
-      () => (
-        <TaskList projectId={1} page={{ items: [task], page: 1, perPage: 20, total: 1, totalPages: 1 }} />
-      ),
-      "/projects/1"
-    );
+  const page = (total: number, current = 1) => ({
+    items: total > 0 ? [task] : [],
+    page: current,
+    perPage: 10,
+    total,
+    totalPages: Math.ceil(total / 10)
+  });
+
+  it("タスクの詳細へのリンクと、ステータス・優先度・担当者を並べる", async () => {
+    renderInRouter(() => <TaskList projectId={1} page={page(1)} query={{}} />, "/projects/1");
 
     expect(await screen.findByText("タスク（1 件）")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "トップページのデザイン案" })).toHaveAttribute(
       "href",
       "/projects/1/tasks/3"
     );
-    expect(screen.getByText("進行中")).toBeInTheDocument();
-    expect(screen.queryByText(/先頭の/)).not.toBeInTheDocument();
+    expect(screen.getByText("進行中・高・佐藤 葵")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "ページ送り" })).not.toBeInTheDocument();
   });
 
-  it("20 件を超えたら、先頭だけを出していると知らせる", async () => {
+  it("ページ送りのリンクは、絞り込みを残してページだけを変える", async () => {
     renderInRouter(
-      () => (
-        <TaskList projectId={1} page={{ items: [task], page: 1, perPage: 20, total: 21, totalPages: 2 }} />
-      ),
-      "/projects/1"
+      () => <TaskList projectId={1} page={page(21, 2)} query={{ status: "doing", page: 2 }} />,
+      "/projects/1?status=doing&page=2"
     );
 
-    expect(await screen.findByText("先頭の 1 件を表示しています")).toBeInTheDocument();
+    expect(await screen.findByText("2 / 3 ページ")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "前へ" })).toHaveAttribute("href", "/projects/1?status=doing");
+    expect(screen.getByRole("link", { name: "次へ" })).toHaveAttribute(
+      "href",
+      "/projects/1?status=doing&page=3"
+    );
+  });
+
+  it.each([
+    [{ status: "done" as const }, page(0), "条件に合うタスクはありません"],
+    [{}, page(0), "タスクはまだありません"],
+    [{ page: 9 }, { ...page(16), items: [], page: 9 }, "このページにはタスクがありません"]
+  ])("0 件の文言（%j）", async (query, body, text) => {
+    renderInRouter(() => <TaskList projectId={1} page={body} query={query} />, "/projects/1");
+
+    expect(await screen.findByText(text)).toBeInTheDocument();
   });
 });
 

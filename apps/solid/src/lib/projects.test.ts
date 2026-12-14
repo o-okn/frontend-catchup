@@ -6,7 +6,7 @@ vi.mock("./server/session", () => ({
   requestCookie: () => "better-auth.session_token=abc.def"
 }));
 
-const { getProject, getTask } = await import("./projects");
+const { getProject, getTask, getTasks } = await import("./projects");
 
 const fetchMock = vi.fn<typeof fetch>();
 beforeEach(() => vi.stubGlobal("fetch", fetchMock));
@@ -46,5 +46,23 @@ describe("API の失敗の振り分け", () => {
     );
 
     await expect(getTask(3)).rejects.toThrow("意図的な失敗です");
+  });
+});
+
+describe("getTasks", () => {
+  it("絞り込みの条件を確かめ直して API のクエリにする（1 ページ 10 件）", async () => {
+    fetchMock.mockResolvedValue(Response.json({ items: [], page: 2, perPage: 10, total: 0, totalPages: 0 }));
+
+    // ブラウザから届く引数は型どおりとは限らない（知らない並べ替えは捨てる）
+    await getTasks(1, { status: "doing", q: "お知らせ", page: 2, sort: "id" as never });
+
+    const url = new URL(new Request(fetchMock.mock.calls[0]![0], fetchMock.mock.calls[0]![1]).url);
+    expect(url.pathname).toBe("/api/projects/1/tasks");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      status: "doing",
+      q: "お知らせ",
+      page: "2",
+      perPage: "10"
+    });
   });
 });
