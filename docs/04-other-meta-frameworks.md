@@ -244,7 +244,7 @@ const serverConfig: ApplicationConfig = {
 | サーバーで取ったデータの受け渡し | payload | シリアライズしてストリーミング | `load` の戻り値を埋め込む | `HttpClient` の転送キャッシュ |
 | 画面の中の遷移でブラウザが呼ぶもの | アプリのサーバールート | サーバー関数（RPC） | `__data.json` | API（直接） |
 | ローディング | `status === 'pending'` | `<Suspense fallback>` | なし（`load` を待ってから表示） | `isLoading()` |
-| エラー | `error`（`createError` の `statusMessage`） | `<ErrorBoundary>` | `error()` → `+error.svelte` | `error()` |
+| エラー | `error`（サーバールートの `createError` の `message` は `error.data` に入る） | `<ErrorBoundary>` | `error()` → `+error.svelte` | `error()` |
 | API の URL | `NUXT_API_URL`（`runtimeConfig.apiUrl`） | `API_URL` | `API_URL`（`src/env.ts`） | `API_URL`（サーバーで読んでブラウザへ） |
 
 Angular だけ「画面の中の遷移で、ブラウザが API を直接呼ぶ」。他の 3 つはブラウザもアプリのサーバーを経由する。そのため #7 では、Angular だけブラウザからの Cookie（`credentials: 'include'`、[02-auth-and-cookies.md](02-auth-and-cookies.md) の SPA の形）とサーバーからの Cookie の転送の両方を扱うことになる。
