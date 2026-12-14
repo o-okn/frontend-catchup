@@ -159,7 +159,7 @@ const loadTasks = async () => {
 - **ファイルベースのルーティング**: Next.js（App Router）、Nuxt、SvelteKit、SolidStart、TanStack Start（TanStack Router）、React Router v8（`routes.ts` で設定）。ファイルの置き場所がそのまま URL になり、レイアウトの入れ子も表せる
 - **ページを開く前のデータ取得**: React Router の `loader`、SvelteKit の `load`、TanStack Router の `loader`、Next.js の Server Components。「読み込み中…」を出す前にデータを揃えられ、SSR なら HTML に最初から入る
 - **型安全なリンクと検索パラメータ**: TanStack Router が特に強い。検索パラメータをスキーマで検証し、型を付ける
-- [06 章（画面の構成）](06-routing-and-layout.md)と[07 章（タスク一覧の絞り込み）](07-data-fetching.md)で比べる。ログインが要るページの守り方と `?next=` は [05 章](05-login.md)
+- [06 章（画面の構成）](06-routing-and-layout.md)と[07 章（タスク一覧の絞り込み）](07-data-fetching.md)で比べる。ログインが要るページの守り方と戻り先（素の TS では `?next=`、05 章の各アプリでは `?redirect=`）は [05 章](05-login.md)
 
 ## 困ったこと 4: XSS（文字列を HTML として扱う危険）
 
@@ -198,7 +198,7 @@ list.innerHTML = tasks.map((t) => `<li>${t.title}</li>`).join('')
 
 - **ローディングとエラー**: [src/lib/load.ts](../apps/vanilla/src/lib/load.ts) の `Load<T>`（`loading` / `error` / `ready`）を画面ごとに持つ。一覧を読み直している間は、前の結果を消さずに「読み込み中…」だけを出す（`aria-busy`）。消すと画面がちらつく
 - **二重送信の防止**: ボタンを `disabled` にするだけでは足りない。`disabled` が画面に反映される前に Enter を 2 回押せるので、送信の関数の先頭で `if (store.get().creating) return` と状態を見る（[src/pages/tasks.test.ts](../apps/vanilla/src/pages/tasks.test.ts) の二重送信のテスト）
-- **401 と 403**: 401 はログイン画面へ（`?next=` 付き）、403 は API のメッセージを出す（[02-auth-and-cookies.md](02-auth-and-cookies.md)。各フレームワークでは [05 章](05-login.md)・[06 章](06-routing-and-layout.md)）
+- **401 と 403**: 401 はログイン画面へ（`?next=` 付き）、403 は API のメッセージを出す（[02-auth-and-cookies.md](02-auth-and-cookies.md)。各フレームワークでは [05 章](05-login.md)・[06 章](06-routing-and-layout.md)。05 章の各アプリは戻り先を `?redirect=` で持つ）
 
 フレームワークでは、React の `<Suspense>` とエラーバウンダリー、`useActionState`・`useFormStatus`、React Router と SvelteKit のフォームの action と送信中の状態、TanStack Query の `isPending`、Angular の `httpResource` などがこれを肩代わりする。[06 章（画面の構成）](06-routing-and-layout.md)と[08 章（タスクの作成・編集）](08-forms-and-mutations.md)で比べる。
 
