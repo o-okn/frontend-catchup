@@ -115,7 +115,7 @@ if (isNotFound(error.value)) {
 
 ### パラメータ: 文字列。`validate` で弾く
 
-`route.params.projectId` は `string`（Nuxt の既定では型は `string | string[]`）。`definePageMeta` の `validate` が `false` を返すと 404 になる（中身は Nuxt の組み込みのミドルウェアで、`createError({ status: 404 })` を返している）。数に変えるのはページの中（[utils/parse-id.ts](../apps/nuxt/app/utils/parse-id.ts)）。リンクは文字列で組み立てる。
+`route.params.projectId` は `string`（Nuxt の既定では型は `string | string[]`）。`definePageMeta` の `validate` が `false` を返すと 404 になる（中身は Nuxt の組み込みのミドルウェアで、`createError({ status: 404 })` を返している）。注意: `definePageMeta` の中身（meta）は、vue-router が親から順に上書きでまとめるので、**子のページに `validate` を書くと親の `validate` は効かなくなる**。タスクの詳細の `validate` では、親の `projectId` も一緒に確かめている（レビューで指摘されて直した）。数に変えるのはページの中（[utils/parse-id.ts](../apps/nuxt/app/utils/parse-id.ts)）。リンクは文字列で組み立てる。
 
 ### データとローディング: `await useFetch` が遷移を止める
 

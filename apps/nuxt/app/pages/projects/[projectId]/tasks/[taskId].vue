@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // /projects/:projectId/tasks/:taskId のタスクの詳細とコメント
 definePageMeta({
-  validate: (route) => parseId(route.params.taskId) !== null,
+  // meta は親から順に上書きでまとめられ、効くのは子の validate だけ。親の projectId もここで確かめる
+  validate: (route) => parseId(route.params.projectId) !== null && parseId(route.params.taskId) !== null,
 })
 
 const route = useRoute()
