@@ -4,6 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["VITE_API_URL"],
       "outputs": ["dist/**", "build/**", ".output/**", ".next/**", "!.next/cache/**"]
     },
     "typecheck": {
@@ -23,6 +24,7 @@
         "PORT",
         "API_URL",
         "NUXT_API_URL",
+        "VITE_API_URL",
         "DATABASE_URL",
         "API_DELAY_MS",
         "API_FAILURE_RATE",

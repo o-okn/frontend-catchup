@@ -139,7 +139,7 @@ const loadTasks = async () => {
 ### 各フレームワークではこう
 
 - **コンポーネントの寿命**: React の `useEffect` の後片付けの関数、Vue の `onUnmounted`、Solid の `onCleanup`、Svelte の `$effect` が返す関数、Angular の `DestroyRef`。テンプレートに書いたイベント（`onClick`・`@click`・`on:click` など）は、フレームワークが要素と一緒に付け外しする
-- **データ取得の競合**: TanStack Query（TanStack Start）、React Router の loader、Nuxt の `useFetch`、SvelteKit の `load`、SolidStart の `query` などは、古いリクエストの結果を捨てる仕組みを持つ。「タスク一覧の絞り込み（データ取得とキャッシュ）」の章で比べる
+- **データ取得の競合**: TanStack Start（TanStack Router）と React Router の loader、Nuxt の `useFetch`、SvelteKit の `load`、SolidStart の `query`、Angular の `httpResource` などは、前のリクエストを取り消すか、古いリクエストの結果を捨てる仕組みを持つ。[07 章（タスク一覧の絞り込み）](07-data-fetching.md)で比べる
 
 ## 困ったこと 3: ルーティング
 
@@ -156,10 +156,10 @@ const loadTasks = async () => {
 
 ### 各フレームワークではこう
 
-- **ファイルベースのルーティング**: Next.js（App Router）、Nuxt、SvelteKit、SolidStart、TanStack Start（TanStack Router）、React Router v7（`routes.ts` で設定）。ファイルの置き場所がそのまま URL になり、レイアウトの入れ子も表せる
+- **ファイルベースのルーティング**: Next.js（App Router）、Nuxt、SvelteKit、SolidStart、TanStack Start（TanStack Router）、React Router v8（`routes.ts` で設定）。ファイルの置き場所がそのまま URL になり、レイアウトの入れ子も表せる
 - **ページを開く前のデータ取得**: React Router の `loader`、SvelteKit の `load`、TanStack Router の `loader`、Next.js の Server Components。「読み込み中…」を出す前にデータを揃えられ、SSR なら HTML に最初から入る
 - **型安全なリンクと検索パラメータ**: TanStack Router が特に強い。検索パラメータをスキーマで検証し、型を付ける
-- 「画面の構成」と「タスク一覧の絞り込み」の章で比べる
+- [06 章（画面の構成）](06-routing-and-layout.md)と[07 章（タスク一覧の絞り込み）](07-data-fetching.md)で比べる。ログインが要るページの守り方と `?next=` は [05 章](05-login.md)
 
 ## 困ったこと 4: XSS（文字列を HTML として扱う危険）
 
@@ -198,21 +198,23 @@ list.innerHTML = tasks.map((t) => `<li>${t.title}</li>`).join('')
 
 - **ローディングとエラー**: [src/lib/load.ts](../apps/vanilla/src/lib/load.ts) の `Load<T>`（`loading` / `error` / `ready`）を画面ごとに持つ。一覧を読み直している間は、前の結果を消さずに「読み込み中…」だけを出す（`aria-busy`）。消すと画面がちらつく
 - **二重送信の防止**: ボタンを `disabled` にするだけでは足りない。`disabled` が画面に反映される前に Enter を 2 回押せるので、送信の関数の先頭で `if (store.get().creating) return` と状態を見る（[src/pages/tasks.test.ts](../apps/vanilla/src/pages/tasks.test.ts) の二重送信のテスト）
-- **401 と 403**: 401 はログイン画面へ（`?next=` 付き）、403 は API のメッセージを出す（[02-auth-and-cookies.md](02-auth-and-cookies.md)）
+- **401 と 403**: 401 はログイン画面へ（`?next=` 付き）、403 は API のメッセージを出す（[02-auth-and-cookies.md](02-auth-and-cookies.md)。各フレームワークでは [05 章](05-login.md)・[06 章](06-routing-and-layout.md)）
 
-フレームワークでは、React の `<Suspense>` とエラーバウンダリー、`useActionState`・`useFormStatus`、React Router と SvelteKit のフォームの action と送信中の状態、TanStack Query の `isPending`、Angular の `resource()` などがこれを肩代わりする。「画面の構成」と「タスクの作成・編集」の章で比べる。
+フレームワークでは、React の `<Suspense>` とエラーバウンダリー、`useActionState`・`useFormStatus`、React Router と SvelteKit のフォームの action と送信中の状態、TanStack Query の `isPending`、Angular の `httpResource` などがこれを肩代わりする。[06 章（画面の構成）](06-routing-and-layout.md)と[08 章（タスクの作成・編集）](08-forms-and-mutations.md)で比べる。
 
 ## 違いと理由（まとめ）
 
 | 困ったこと | 素の TS でしたこと | フレームワークが肩代わりするもの | 比べる章 |
 | --- | --- | --- | --- |
 | 状態と画面の同期 | 全部描き直す → 変わったところだけ手で直す、キーでリストを使い回す | 仮想 DOM・シグナル・コンパイラ | リアクティビティ |
-| イベントの付け外し | `AbortController` の `signal` でページごとに後片付け | コンポーネントの寿命、テンプレートのイベント | リアクティビティ、データ取得 |
-| データ取得の競合 | 前のリクエストを中断 | データ取得のライブラリ、loader | タスク一覧の絞り込み |
-| ルーティング | History API、パターンの照合、`?next=` | ファイルベースのルーティング、loader、型安全なリンク | 画面の構成 |
+| イベントの付け外し | `AbortController` の `signal` でページごとに後片付け | コンポーネントの寿命、テンプレートのイベント | リアクティビティ、[07 章](07-data-fetching.md) |
+| データ取得の競合 | 前のリクエストを中断 | データ取得のライブラリ、loader | [07 章](07-data-fetching.md) |
+| ルーティング | History API、パターンの照合、`?next=` | ファイルベースのルーティング、loader、型安全なリンク | [05 章](05-login.md)、[06 章](06-routing-and-layout.md) |
 | XSS | `innerHTML` を使わず `createElement` と `Text` | テンプレートの既定のエスケープ | 各章 |
 | コードの分割 | 自分で決める、1 つのバンドル | 規約、ページごとの分割、SSR | レンダリングの方式、ビルド |
-| ローディング・エラー・二重送信 | `Load<T>`、`disabled` と状態の確認 | Suspense、フォームの action、送信中の状態 | 画面の構成、タスクの作成・編集 |
+| ローディング・エラー・二重送信 | `Load<T>`、`disabled` と状態の確認 | Suspense、フォームの action、送信中の状態 | [06 章](06-routing-and-layout.md)、[08 章](08-forms-and-mutations.md) |
+
+リアクティビティ・レンダリングの方式・ビルドの章はまだない（README の「見比べる機能」）。ログインは [05 章](05-login.md)、各フレームワークの生成物は [03 章](03-react-meta-frameworks.md)・[04 章](04-other-meta-frameworks.md)。
 
 ## テスト
 

@@ -97,3 +97,5 @@ pnpm build
 React の 3 アプリのパッケージ名は `next-app`・`tanstack-app`・`react-router-app`（`pnpm --filter next-app dev` のように使う）。アプリは API の URL を環境変数 `API_URL` で変えられる（既定 `http://localhost:8787`）。
 
 Nuxt・SolidStart・SvelteKit・Angular のパッケージ名は `nuxt-app`・`solid-app`・`svelte-app`・`angular-app`（`pnpm --filter nuxt-app dev` のように使う）。API の URL は、Nuxt は `NUXT_API_URL`、他の 3 つは `API_URL` で変えられる（既定 `http://localhost:8787`）。生成物の比較は [docs/04-other-meta-frameworks.md](docs/04-other-meta-frameworks.md)。
+
+`apps/vanilla` のパッケージ名は `vanilla`。API の URL は `VITE_API_URL` で変えられる（既定 `http://localhost:8787`。Vite がビルドのときにクライアントのコードに埋め込むので、`turbo.json` の `build` の `env` にも入れている）。素の TS で書いて困ったことと、各フレームワークの章への地図は [docs/01-what-frameworks-solve.md](docs/01-what-frameworks-solve.md)。
