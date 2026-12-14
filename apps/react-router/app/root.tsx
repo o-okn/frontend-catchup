@@ -45,26 +45,30 @@ export default function App() {
   return <Outlet />;
 }
 
+// どのルートにも合わない URL（404）と、下のルートで受けなかった例外
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Oops!";
-  let details = "An unexpected error occurred.";
+  let message = "エラーが起きました";
+  let details = "読み込めませんでした";
   let stack: string | undefined;
 
   if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "404" : "Error";
+    message = error.status === 404 ? "見つかりません" : "エラーが起きました";
     details =
       error.status === 404
-        ? "The requested page could not be found."
-        : error.statusText || details;
+        ? "ページがないか、見る権限がありません。"
+        : `${typeof error.data === "string" ? error.data : error.statusText}（${error.status}）`;
   } else if (import.meta.env.DEV && error && error instanceof Error) {
     details = error.message;
     stack = error.stack;
   }
 
   return (
-    <main className="pt-16 p-4 container mx-auto">
-      <h1>{message}</h1>
+    <main className="mx-auto w-full max-w-2xl p-8">
+      <h1 className="mb-4 text-2xl font-bold">{message}</h1>
       <p>{details}</p>
+      <a href="/" className="underline">
+        プロジェクトの一覧へ
+      </a>
       {stack && (
         <pre className="w-full p-4 overflow-x-auto">
           <code>{stack}</code>
