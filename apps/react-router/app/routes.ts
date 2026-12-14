@@ -8,6 +8,8 @@ import {
 export default [
   route("login", "routes/login.tsx"),
   route("logout", "routes/logout.tsx"),
+  // API を呼ばない実験のページ。authed のレイアウトの外なので、ログインは要らない
+  route("lab/reactivity", "routes/lab-reactivity.tsx"),
   // URL に出ないレイアウト。この下はログイン必須（middleware で守る）
   layout("routes/authed.tsx", [
     index("routes/home.tsx"),

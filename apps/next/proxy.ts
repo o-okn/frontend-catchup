@@ -5,7 +5,8 @@ import { sessionCookieNames } from "@/lib/session-cookie";
 // Cookie が本物かどうかは、データを取るところ（lib/session.ts の getCurrentUser）で確かめる
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  if (pathname === "/login") {
+  // ログイン画面と、API を呼ばない実験のページ（/lab/...）は Cookie がなくても通す
+  if (pathname === "/login" || pathname.startsWith("/lab/")) {
     return NextResponse.next();
   }
   const hasSession = sessionCookieNames.some((name) =>
