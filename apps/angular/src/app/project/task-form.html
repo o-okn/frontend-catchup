@@ -1,0 +1,132 @@
+<!-- [formRoot] は submit の既定の動き（ページの遷移）を止めて、form() の submission.action を呼ぶ。
+     method="post" は JS が動く前に押されたとき、入力が URL に載らないようにするため -->
+<!-- 選択肢の [attr.selected] は、サーバーで描いた HTML に今の値を出すため（[formField] は DOM の value を書くだけで、HTML の属性にならない） -->
+<form [formRoot]="taskForm" method="post" class="flex flex-col gap-3">
+  <div class="flex flex-col gap-1">
+    <label class="flex flex-col gap-1">
+      タイトル
+      <input
+        [formField]="taskForm.title"
+        [attr.aria-invalid]="error('title') ? true : null"
+        [attr.aria-describedby]="error('title') ? 'title-error' : null"
+        class="rounded border px-2 py-1"
+      />
+    </label>
+    @if (error('title'); as message) {
+      <span id="title-error" class="text-sm text-red-700">{{ message }}</span>
+    }
+  </div>
+  <div class="flex flex-col gap-1">
+    <label class="flex flex-col gap-1">
+      本文
+      <textarea
+        rows="4"
+        [formField]="taskForm.body"
+        [attr.aria-invalid]="error('body') ? true : null"
+        [attr.aria-describedby]="error('body') ? 'body-error' : null"
+        class="rounded border px-2 py-1"
+      ></textarea>
+    </label>
+    @if (error('body'); as message) {
+      <span id="body-error" class="text-sm text-red-700">{{ message }}</span>
+    }
+  </div>
+  <div class="flex flex-wrap gap-3">
+    <div class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1">
+        ステータス
+        <select
+          [formField]="taskForm.status"
+          [attr.aria-invalid]="error('status') ? true : null"
+          [attr.aria-describedby]="error('status') ? 'status-error' : null"
+          class="rounded border px-2 py-1"
+        >
+          @for (status of taskStatuses; track status) {
+            <option [value]="status" [attr.selected]="selected('status', status)">
+              {{ statusLabel[status] }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (error('status'); as message) {
+        <span id="status-error" class="text-sm text-red-700">{{ message }}</span>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1">
+        優先度
+        <select
+          [formField]="taskForm.priority"
+          [attr.aria-invalid]="error('priority') ? true : null"
+          [attr.aria-describedby]="error('priority') ? 'priority-error' : null"
+          class="rounded border px-2 py-1"
+        >
+          @for (priority of taskPriorities; track priority) {
+            <option [value]="priority" [attr.selected]="selected('priority', priority)">
+              {{ priorityLabel[priority] }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (error('priority'); as message) {
+        <span id="priority-error" class="text-sm text-red-700">{{ message }}</span>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1">
+        期限
+        <input
+          type="date"
+          [formField]="taskForm.dueAt"
+          [attr.aria-invalid]="error('dueAt') ? true : null"
+          [attr.aria-describedby]="error('dueAt') ? 'dueAt-error' : null"
+          class="rounded border px-2 py-1"
+        />
+      </label>
+      @if (error('dueAt'); as message) {
+        <span id="dueAt-error" class="text-sm text-red-700">{{ message }}</span>
+      }
+    </div>
+    <div class="flex flex-col gap-1">
+      <label class="flex flex-col gap-1">
+        担当者
+        <select
+          [formField]="taskForm.assigneeId"
+          [attr.aria-invalid]="error('assigneeId') ? true : null"
+          [attr.aria-describedby]="error('assigneeId') ? 'assigneeId-error' : null"
+          class="rounded border px-2 py-1"
+        >
+          <option value="" [attr.selected]="selected('assigneeId', '')">なし</option>
+          @for (member of members(); track member.id) {
+            <option [value]="member.id" [attr.selected]="selected('assigneeId', member.id)">
+              {{ member.name }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (error('assigneeId'); as message) {
+        <span id="assigneeId-error" class="text-sm text-red-700">{{ message }}</span>
+      }
+    </div>
+  </div>
+  @if (message()) {
+    <p role="alert" class="text-red-700">{{ message() }}</p>
+  }
+  <div class="flex items-center gap-4">
+    <!-- 送っている間は押せない（二重送信の防止）。JS が動く前は効かない -->
+    <button
+      type="submit"
+      [disabled]="taskForm().submitting()"
+      class="rounded bg-gray-900 px-3 py-1 text-white disabled:opacity-50"
+    >
+      {{ taskForm().submitting() ? '保存中…' : task() ? '保存' : '作成' }}
+    </button>
+    @if (task(); as task) {
+      <a [routerLink]="['/projects', projectId(), 'tasks', task.id]" class="text-sm underline"
+        >やめる</a
+      >
+    } @else {
+      <a [routerLink]="['/projects', projectId()]" class="text-sm underline">やめる</a>
+    }
+  </div>
+</form>

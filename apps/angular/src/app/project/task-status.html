@@ -1,0 +1,17 @@
+<div class="flex flex-wrap items-center gap-2">
+  <span>{{ statusLabel[shown()] }}</span>
+  @for (value of taskStatuses; track value) {
+    <button
+      type="button"
+      [disabled]="value === shown() || sending() !== null"
+      [attr.aria-pressed]="value === shown()"
+      (click)="change(value)"
+      class="rounded border px-2 text-xs disabled:opacity-40"
+    >
+      {{ statusLabel[value] }}にする
+    </button>
+  }
+  @if (error()) {
+    <span role="alert" class="text-red-700">{{ error() }}</span>
+  }
+</div>

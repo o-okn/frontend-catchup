@@ -95,3 +95,5 @@ pnpm build
 | `apps/angular` | 3007 |
 
 React の 3 アプリのパッケージ名は `next-app`・`tanstack-app`・`react-router-app`（`pnpm --filter next-app dev` のように使う）。アプリは API の URL を環境変数 `API_URL` で変えられる（既定 `http://localhost:8787`）。
+
+Nuxt・SolidStart・SvelteKit・Angular のパッケージ名は `nuxt-app`・`solid-app`・`svelte-app`・`angular-app`（`pnpm --filter nuxt-app dev` のように使う）。API の URL は、Nuxt は `NUXT_API_URL`、他の 3 つは `API_URL` で変えられる（既定 `http://localhost:8787`）。生成物の比較は [docs/04-other-meta-frameworks.md](docs/04-other-meta-frameworks.md)。
