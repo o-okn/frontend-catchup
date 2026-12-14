@@ -57,6 +57,14 @@ pnpm db:seed             # ユーザー 3 人・プロジェクト 2 つ・タ�
 pnpm --filter api dev    # API を http://localhost:8787 で立てる
 ```
 
+API はログインが要る。シードのユーザーは次の 3 人で、パスワードは全員 `password1234`（開発用）。ログインの呼び方（エンドポイント、Cookie、SSR での転送）は [docs/02-auth-and-cookies.md](docs/02-auth-and-cookies.md)。
+
+| メールアドレス | 名前 | メンバーのプロジェクト |
+| --- | --- | --- |
+| `aoi@example.com` | 佐藤 葵 | 1, 2 |
+| `ren@example.com` | 鈴木 蓮 | 1 |
+| `yui@example.com` | 高橋 結衣 | 1, 2 |
+
 API を遅く・不安定にして、ローディングとエラーの表示を確かめられる。
 
 ```sh

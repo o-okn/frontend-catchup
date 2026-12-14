@@ -42,13 +42,15 @@ docs/           機能ごとの見比べノート
 
 | ファイル | 中身 |
 | --- | --- |
-| [src/app.ts](../packages/api/src/app.ts) | `createApp()`。ミドルウェアとルートを組み立てる。DB を引数で受け取るので、テストでは一時ファイルの DB を渡せる |
+| [src/app.ts](../packages/api/src/app.ts) | `createApp()`。CORS・Better Auth・ミドルウェアとルートを組み立てる。DB を引数で受け取るので、テストでは一時ファイルの DB を渡せる |
+| [src/auth/auth.ts](../packages/api/src/auth/auth.ts) | Better Auth の設定（ログイン・セッション）。詳しくは [02-auth-and-cookies.md](02-auth-and-cookies.md) |
+| [src/middleware/auth.ts](../packages/api/src/middleware/auth.ts) | セッションの確認（401）と Origin の確認（403） |
 | [src/index.ts](../packages/api/src/index.ts) | 環境変数を読み、`serve()` で 8787 番ポートに立てる |
 | [src/routes/](../packages/api/src/routes) | エンドポイント。`projects.ts` と `tasks.ts` |
 | [src/queries/](../packages/api/src/queries) | Drizzle のクエリ |
 | [src/lib/schemas.ts](../packages/api/src/lib/schemas.ts) | 入力の Zod スキーマ |
 | [src/db/schema.ts](../packages/api/src/db/schema.ts) | テーブルの定義 |
-| [src/db/seed.ts](../packages/api/src/db/seed.ts) | シード（ユーザー 3 人、プロジェクト 2 つ、タスク 30 件） |
+| [src/db/seed.ts](../packages/api/src/db/seed.ts) | シード（ユーザー 3 人とそのパスワード、プロジェクト 2 つ、タスク 30 件） |
 | [src/client.ts](../packages/api/src/client.ts) | 型付きクライアント（`api/client` として export） |
 | [drizzle/](../packages/api/drizzle) | `drizzle-kit generate` が出したマイグレーションの SQL |
 | [test/](../packages/api/test) | Vitest のテスト |
@@ -58,30 +60,37 @@ docs/           機能ごとの見比べノート
 ```
 users ─┬─< project_members >─ projects ─┬─< tasks ─┬─< comments >─ users
        │                                └─< tags   └─< task_tags >─ tags
-       └─< tasks.assignee_id
+       ├─< tasks.assignee_id
+       ├─< sessions   (Better Auth: ログイン中のセッション)
+       └─< accounts   (Better Auth: パスワードのハッシュ)
 ```
 
 - `tasks`: `title`・`body`・`status`（`todo` / `doing` / `done`）・`priority`（`low` / `medium` / `high`）・`due_at`（`YYYY-MM-DD`、なしは `null`）・`assignee_id`
 - `tags` はプロジェクトごと。`task_tags` でタスクと多対多
-- `users.id` は文字列（シードでは `user-aoi` など）。認証（issue #2）で入れる Better Auth のユーザー表に合わせやすくするため
-- シードのユーザー: `user-aoi`（佐藤 葵）、`user-ren`（鈴木 蓮）、`user-yui`（高橋 結衣）。プロジェクト 1 は 3 人とも、プロジェクト 2 は葵と結衣だけがメンバー
+- `users`・`sessions`・`accounts`・`verifications` は Better Auth が読み書きする表。`users.id` は文字列（シードでは `user-aoi` など）
+- シードのユーザー: `user-aoi`（佐藤 葵）、`user-ren`（鈴木 蓮）、`user-yui`（高橋 結衣）。プロジェクト 1 は 3 人とも、プロジェクト 2 は葵と結衣だけがメンバー。メールアドレスとパスワードは [02-auth-and-cookies.md](02-auth-and-cookies.md#シードのユーザー)
 
 ### エンドポイント
 
-ベース URL は `http://localhost:8787`。
+ベース URL は `http://localhost:8787`。`/health` と `/api/auth/*` 以外は**ログインが要る**（Cookie のセッション。未ログインは 401）。プロジェクトとタスクは、そのプロジェクトのメンバーでなければ 403。ログインの呼び方は [02-auth-and-cookies.md](02-auth-and-cookies.md)。
 
 | メソッド | パス | 中身 | 成功 | 失敗 |
 | --- | --- | --- | --- | --- |
 | GET | `/health` | 生きているか | 200 | |
-| GET | `/api/projects` | プロジェクトの一覧 `{ items }` | 200 | |
-| GET | `/api/projects/:projectId` | プロジェクトの詳細（`members`・`tags` 付き） | 200 | 400, 404 |
-| GET | `/api/projects/:projectId/tasks` | タスクの一覧 `{ items, page, perPage, total, totalPages }` | 200 | 400, 404 |
-| POST | `/api/projects/:projectId/tasks` | タスクの作成 | 201 | 400, 404, 422 |
-| GET | `/api/tasks/:taskId` | タスクの詳細 | 200 | 400, 404 |
-| PATCH | `/api/tasks/:taskId` | タスクの更新（送った項目だけ変える） | 200 | 400, 404, 422 |
-| DELETE | `/api/tasks/:taskId` | タスクの削除（コメントとタグの付与も消える） | 204 | 400, 404 |
-| GET | `/api/tasks/:taskId/comments` | コメントの一覧（古い順） `{ items }` | 200 | 400, 404 |
-| POST | `/api/tasks/:taskId/comments` | コメントの作成 | 201 | 400, 404, 422 |
+| POST | `/api/auth/sign-in/email` | ログイン（Better Auth） | 200 | 401 |
+| GET | `/api/auth/get-session` | ログイン中のユーザーとセッション。未ログインは `null` | 200 | |
+| POST | `/api/auth/sign-out` | ログアウト（Better Auth） | 200 | 403 |
+| GET | `/api/projects` | 自分がメンバーのプロジェクトの一覧 `{ items }` | 200 | |
+| GET | `/api/projects/:projectId` | プロジェクトの詳細（`members`・`tags` 付き） | 200 | 400, 403, 404 |
+| GET | `/api/projects/:projectId/tasks` | タスクの一覧 `{ items, page, perPage, total, totalPages }` | 200 | 400, 403, 404 |
+| POST | `/api/projects/:projectId/tasks` | タスクの作成 | 201 | 400, 403, 404, 422 |
+| GET | `/api/tasks/:taskId` | タスクの詳細 | 200 | 400, 403, 404 |
+| PATCH | `/api/tasks/:taskId` | タスクの更新（送った項目だけ変える） | 200 | 400, 403, 404, 422 |
+| DELETE | `/api/tasks/:taskId` | タスクの削除（コメントとタグの付与も消える） | 204 | 400, 403, 404 |
+| GET | `/api/tasks/:taskId/comments` | コメントの一覧（古い順） `{ items }` | 200 | 400, 403, 404 |
+| POST | `/api/tasks/:taskId/comments` | コメントの作成（投稿者はログイン中のユーザー） | 201 | 400, 403, 404, 422 |
+
+`/api/projects/*` と `/api/tasks/*` は、上の表に加えて未ログインなら 401。
 
 タスクの一覧のクエリパラメータ:
 
@@ -111,11 +120,11 @@ users ─┬─< project_members >─ projects ─┬─< tasks ─┬─< comme
 }
 ```
 
-作成で必須なのは `title` だけ。更新はどれか 1 つ以上を送る。`tagIds` を送るとタグを丸ごと置き換える。コメントの作成は `{ "authorId": "user-ren", "body": "..." }`（`authorId` は認証が入るとセッションのユーザーに置き換わる）。
+作成で必須なのは `title` だけ。更新はどれか 1 つ以上を送る。`tagIds` を送るとタグを丸ごと置き換える。コメントの作成は `{ "body": "..." }`。投稿者はログイン中のユーザーになる（本文に `authorId` を入れても無視する）。
 
 ### エラー
 
-エラーの本文はどれも同じ形にしている。
+エラーの本文はどれも同じ形にしている（`/api/auth/*` だけは Better Auth の形 `{ message, code }`）。
 
 ```json
 {
@@ -130,7 +139,9 @@ users ─┬─< project_members >─ projects ─┬─< tasks ─┬─< comme
 | ステータス | `code` | いつ |
 | --- | --- | --- |
 | 400 | `bad_request` | パスやクエリの値が不正（`/api/tasks/abc`、`perPage=1000` など）、本文が JSON として壊れている |
-| 404 | `not_found` | プロジェクト・タスク・ルートがない |
+| 401 | `unauthorized` | ログインしていない（Cookie がない・セッションが切れた・ログアウト済み） |
+| 403 | `forbidden` | プロジェクトのメンバーではない。または `WEB_ORIGINS` にない Origin からの変更 |
+| 404 | `not_found` | プロジェクト・タスク・ルートがない（メンバーかどうかより先に確かめる） |
 | 422 | `validation_failed` | 本文は JSON として読めたが、スキーマに合わない（`title` が空、`status` が知らない値など） |
 | 422 | `invalid_reference` | スキーマには合うが、参照先が不正（担当者がプロジェクトのメンバーでない、別プロジェクトのタグなど） |
 | 503 | `simulated_failure` | 下の「遅延と失敗のスイッチ」で意図的に失敗させた |
@@ -148,6 +159,7 @@ users ─┬─< project_members >─ projects ─┬─< tasks ─┬─< comme
 | `API_FAILURE_RATE` | 0〜1。この割合のリクエストを 503 で失敗させる | 0 |
 | `PORT` | ポート | 8787 |
 | `DATABASE_URL` | libSQL の URL | `file:local.db` |
+| `BETTER_AUTH_URL`・`BETTER_AUTH_SECRET`・`WEB_ORIGINS` | ログインと CORS の設定。[02-auth-and-cookies.md](02-auth-and-cookies.md#api-の側の設定) | |
 
 ```sh
 API_DELAY_MS=1500 API_FAILURE_RATE=0.3 pnpm --filter api dev
@@ -194,7 +206,8 @@ if (res.status === 200) {
 - コード生成はない。サーバーのコードの**型**だけをクライアントが読む。実行時にクライアントに入るのは `hono/client`（`fetch` を組み立てる小さな Proxy）だけで、サーバーのコードや DB のライブラリはバンドルに入らない
 - パスとクエリの値は、URL に載るのでクライアントからは文字列で渡す（`projectId: '1'`）。数への変換はサーバーの Zod（`z.coerce.number()`）がする
 - `c.json(body, 404)` のようにステータスを書いておくと、`res.status` で分岐したときにレスポンスの型が絞られる
-- `onError` やミドルウェアが返す 500 / 503 はルートの型に現れないので、[src/client.ts](../packages/api/src/client.ts) で `ApplyGlobalResponse` を使って全ルートに足している
+- `onError` やミドルウェアが返す 401 / 500 / 503 はルートの型に現れないので、[src/client.ts](../packages/api/src/client.ts) で `ApplyGlobalResponse` を使って全ルートに足している
+- ブラウザから別 Origin の API を呼ぶので、Cookie を送るには `createClient('http://localhost:8787', { init: { credentials: 'include' } })` とする。上の例では省いている。SSR では `headers` で `Cookie` を渡す（[02-auth-and-cookies.md](02-auth-and-cookies.md)）
 
 ### なぜ `build` してから使うのか
 
