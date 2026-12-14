@@ -110,3 +110,13 @@ test("タスクの詳細とコメント", () => {
   expect(screen.getByText("佐藤 葵")).toBeDefined();
   expect(screen.getByText("見ました")).toBeDefined();
 });
+
+test("タスクの詳細に編集へのリンクと、ステータスの欄に差し込む部品を出す", () => {
+  render(
+    <TaskDetailView task={task} statusControl={<button>完了にする</button>} />,
+  );
+  expect(
+    screen.getByRole("link", { name: "編集" }).getAttribute("href"),
+  ).toBe(`/projects/${task.projectId}/tasks/${task.id}/edit`);
+  expect(screen.getByRole("button", { name: "完了にする" })).toBeDefined();
+});

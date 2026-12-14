@@ -14,7 +14,10 @@ export default [
     // プロジェクトの画面の共通部分。この下の 2 つは <Outlet /> に入る
     route("projects/:projectId", "routes/project.tsx", [
       index("routes/project-tasks.tsx"),
+      // tasks/:taskId より tasks/new（固定の名前）が先に合う
+      route("tasks/new", "routes/task-new.tsx"),
       route("tasks/:taskId", "routes/task.tsx"),
+      route("tasks/:taskId/edit", "routes/task-edit.tsx"),
     ]),
   ]),
 ] satisfies RouteConfig;

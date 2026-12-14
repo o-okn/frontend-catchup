@@ -2,20 +2,36 @@ import { Link } from '@tanstack/react-router'
 import type { Comment, Task } from '#/lib/api'
 import { priorityLabel, statusLabel } from '#/lib/labels'
 
-export function TaskDetailView({ task }: { task: Task }) {
+// statusControl: ステータスの欄に出す部品（ステータスを変えるボタン）。なければ文字だけ
+export function TaskDetailView({
+  task,
+  statusControl,
+}: {
+  task: Task
+  statusControl?: React.ReactNode
+}) {
   return (
     <article>
-      <Link
-        to="/projects/$projectId"
-        params={{ projectId: task.projectId }}
-        className="text-sm underline"
-      >
-        タスクの一覧へ
-      </Link>
+      <div className="flex gap-4 text-sm">
+        <Link
+          to="/projects/$projectId"
+          params={{ projectId: task.projectId }}
+          className="underline"
+        >
+          タスクの一覧へ
+        </Link>
+        <Link
+          to="/projects/$projectId/tasks/$taskId/edit"
+          params={{ projectId: task.projectId, taskId: task.id }}
+          className="underline"
+        >
+          編集
+        </Link>
+      </div>
       <h2 className="mt-2 text-xl font-bold">{task.title}</h2>
       <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 text-sm">
         <dt>ステータス</dt>
-        <dd>{statusLabel[task.status]}</dd>
+        <dd>{statusControl ?? statusLabel[task.status]}</dd>
         <dt>優先度</dt>
         <dd>{priorityLabel[task.priority]}</dd>
         <dt>担当</dt>
@@ -30,7 +46,14 @@ export function TaskDetailView({ task }: { task: Task }) {
   )
 }
 
-export function CommentListView({ comments }: { comments: Array<Comment> }) {
+// form: 一覧の下に出す投稿のフォーム（送信中のコメントもそこに出る）
+export function CommentListView({
+  comments,
+  form,
+}: {
+  comments: Array<Comment>
+  form?: React.ReactNode
+}) {
   return (
     <section className="mt-6">
       <h3 className="mb-2 font-semibold">コメント（{comments.length} 件）</h3>
@@ -46,6 +69,7 @@ export function CommentListView({ comments }: { comments: Array<Comment> }) {
           ))}
         </ul>
       )}
+      {form}
     </section>
   )
 }

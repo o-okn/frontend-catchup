@@ -1,6 +1,8 @@
 import { createFileRoute, notFound } from '@tanstack/react-router'
 import { NotFoundView, Pending, RouteError } from '#/components/RouteStatus'
+import { CommentForm } from '#/components/CommentForm'
 import { CommentListView, TaskDetailView } from '#/components/TaskDetailView'
+import { TaskStatusControl } from '#/components/TaskStatusControl'
 import { parseId } from '#/lib/params'
 import { getComments, getTask } from '#/server/projects'
 
@@ -32,10 +34,20 @@ export const Route = createFileRoute(
 
 function TaskPage() {
   const { task, comments } = Route.useLoaderData()
+  // 送信中のコメントに出す名前。_authed の beforeLoad が context に入れたもの
+  const { user } = Route.useRouteContext()
   return (
     <>
-      <TaskDetailView task={task} />
-      <CommentListView comments={comments} />
+      <TaskDetailView
+        task={task}
+        statusControl={
+          <TaskStatusControl taskId={task.id} status={task.status} />
+        }
+      />
+      <CommentListView
+        comments={comments}
+        form={<CommentForm taskId={task.id} userName={user.name} />}
+      />
     </>
   )
 }
