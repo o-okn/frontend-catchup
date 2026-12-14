@@ -12,9 +12,10 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<header class="flex items-center justify-between gap-3 border-b px-6 py-2 text-sm">
-	<a href={resolve('/')} class="font-semibold">タスク管理</a>
-	{#if data.user}
+<!-- ログイン画面（未ログイン）では出さない -->
+{#if data.user}
+	<header class="flex items-center justify-between gap-3 border-b px-6 py-2 text-sm">
+		<a href={resolve('/')} class="font-semibold">タスク管理</a>
 		<div class="flex items-center gap-3">
 			<span>ログイン中: {data.user.name}</span>
 			<!-- use:enhance を付けない普通の POST。応答の 303 でページごと読み直す -->
@@ -22,8 +23,8 @@
 				<button type="submit" class="rounded border px-2 py-1">ログアウト</button>
 			</form>
 		</div>
-	{/if}
-</header>
+	</header>
+{/if}
 
 <!-- 遷移の間（次のページの load を待っている間）は前の画面のまま。navigating.to が null でなければ遷移中 -->
 {#if navigating.to}
