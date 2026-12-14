@@ -1,0 +1,22 @@
+/* 子（カード）の CSS Modules。親と同じ .title・.meta を書いても、別のクラス名になる */
+.card {
+  border: 2px solid #d1d5db;
+  background: #fff;
+  padding: 0.5rem 1rem;
+  text-align: left;
+}
+
+.selected {
+  background: #fef3c7;
+}
+
+.title {
+  color: #15803d;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.meta {
+  font-size: 0.75rem;
+  color: #6b7280;
+}

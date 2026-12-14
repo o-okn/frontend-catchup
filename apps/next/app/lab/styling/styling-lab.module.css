@@ -1,0 +1,20 @@
+/* 親（ページ）の CSS Modules。クラス名はビルドのときにファイルごとに一意な名前に変わる */
+.title {
+  color: #1d4ed8;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.note {
+  color: #4b5563;
+}
+
+.cards {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* 子のコンポーネントの要素に届かせる。:global() の中は名前を変えない（子はそのままの "meta" も付けておく） */
+.cards :global(.meta) {
+  text-decoration: underline;
+}
