@@ -21,7 +21,7 @@ export const requestCookie = () => event().request.headers.get("cookie") ?? "";
 
 // /api/auth/* への POST には Origin が要る。ブラウザが付けてきたものをそのまま渡し、
 // 許可するかは API（WEB_ORIGINS）に決めさせる
-const requestOrigin = (): Record<string, string> => {
+export const requestOrigin = (): Record<string, string> => {
   const origin = event().request.headers.get("origin");
   return origin ? { Origin: origin } : {};
 };

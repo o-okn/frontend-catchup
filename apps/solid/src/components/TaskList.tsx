@@ -15,7 +15,12 @@ export default function TaskList(props: { projectId: number; page: TaskPage; que
 
   return (
     <section>
-      <h2 class="mb-2 font-semibold">タスク（{props.page.total} 件）</h2>
+      <div class="mb-2 flex items-center justify-between">
+        <h2 class="font-semibold">タスク（{props.page.total} 件）</h2>
+        <A href={`/projects/${props.projectId}/tasks/new`} class="text-sm underline">
+          タスクを作る
+        </A>
+      </div>
       <Show
         when={props.page.items.length > 0}
         fallback={

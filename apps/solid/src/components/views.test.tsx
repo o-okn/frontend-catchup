@@ -72,6 +72,7 @@ describe("<TaskList />", () => {
       "/projects/1/tasks/3"
     );
     expect(screen.getByText("進行中・高・佐藤 葵")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "タスクを作る" })).toHaveAttribute("href", "/projects/1/tasks/new");
     expect(screen.queryByRole("navigation", { name: "ページ送り" })).not.toBeInTheDocument();
   });
 
@@ -108,6 +109,17 @@ describe("<TaskDetail /> と <CommentList />", () => {
     expect(screen.getByText("高")).toBeInTheDocument();
     expect(screen.getByText("デザイン")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "タスクの一覧へ" })).toHaveAttribute("href", "/projects/1");
+    expect(screen.getByRole("link", { name: "編集" })).toHaveAttribute("href", "/projects/1/tasks/3/edit");
+  });
+
+  it("ステータスの欄に、差し込んだ部品（ステータスを変えるボタン）を出す", async () => {
+    const view = renderInRouter(
+      () => <TaskDetail task={task} statusControl={<button type="button">完了にする</button>} />,
+      "/projects/1/tasks/3"
+    );
+
+    const button = await view.findByRole("button", { name: "完了にする" });
+    expect(button.closest("dd")).toHaveTextContent(/^完了にする$/);
   });
 
   it("コメントがなければ、そう出す", () => {

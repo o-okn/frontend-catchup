@@ -1,13 +1,17 @@
 import {
   createAsync,
   revalidate,
+  useLocation,
   type RouteDefinition,
   type RouteSectionProps
 } from "@solidjs/router";
 import { ErrorBoundary, Show, Suspense } from "solid-js";
 import NotFound from "~/components/NotFound";
 import RouteError from "~/components/RouteError";
+import CommentForm from "~/components/CommentForm";
 import { CommentList, TaskDetail } from "~/components/TaskDetail";
+import TaskStatusControl from "~/components/TaskStatusControl";
+import { getUser } from "~/lib/auth";
 import { getComments, getTask } from "~/lib/projects";
 
 export const route = {
@@ -65,7 +69,10 @@ function Task(props: { projectId: number; taskId: number }) {
       <Show when={visibleTask()}>
         {task => (
           <>
-            <TaskDetail task={task()} />
+            <TaskDetail
+              task={task()}
+              statusControl={<TaskStatusControl taskId={task().id} status={task().status} />}
+            />
             <section class="mt-6">
               <ErrorBoundary
                 fallback={(error, reset) => (
@@ -93,5 +100,17 @@ function Task(props: { projectId: number; taskId: number }) {
 
 function Comments(props: { taskId: number }) {
   const comments = createAsync(() => getComments(props.taskId));
-  return <Show when={comments()}>{comments => <CommentList comments={comments()} />}</Show>;
+  // 送信中のコメントに出す名前。(authed).tsx と同じ引数（同じキー）なので、API は呼ばずにそちらの結果を使う
+  const location = useLocation();
+  const user = createAsync(() => getUser(location.pathname + location.search));
+  return (
+    <Show when={comments()}>
+      {comments => (
+        <CommentList
+          comments={comments()}
+          form={<CommentForm taskId={props.taskId} userName={user()?.name ?? ""} />}
+        />
+      )}
+    </Show>
+  );
 }
